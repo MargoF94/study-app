@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import Icon from '../components/Icon.svelte';
+  import ExamDate from '../components/ExamDate.svelte';
   import ExamLinks from '../components/ExamLinks.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { questionsCsv } from '../lib/export';
@@ -117,6 +118,8 @@
 
   <div class="page-body stack">
     <h1 class="m0">{exam.name}</h1>
+
+    <ExamDate {exam} />
 
     {#if questions.length === 0}
       <div class="card empty stack">

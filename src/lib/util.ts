@@ -47,6 +47,11 @@ export function shuffle<T>(list: T[], random = Math.random): T[] {
   return out;
 }
 
+/** A link into the app (for calendar events), e.g. appLink('/exam/123'). */
+export function appLink(path: string): string {
+  return `${location.origin}${location.pathname}#${path}`;
+}
+
 /** Offers a text file for download. */
 export function downloadText(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));

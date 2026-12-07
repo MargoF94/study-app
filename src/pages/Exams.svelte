@@ -1,6 +1,9 @@
 <script lang="ts">
+  import Countdown from '../components/Countdown.svelte';
   import Icon from '../components/Icon.svelte';
   import SyncBadge from '../components/SyncBadge.svelte';
+  import { dateKey, daysBetween, examPhase, examStart, formatDay, formatTime, isTime, relativeDay } from '../lib/calendar';
+  import { clock } from '../lib/clock.svelte';
   import { router } from '../lib/router.svelte';
   import { store } from '../lib/store.svelte';
   import { examStats } from '../lib/study';
@@ -8,6 +11,20 @@
 
   let adding = $state(false);
   let name = $state('');
+
+  $effect(() => clock.use());
+  /** The next exam: the soonest one still ahead, or today's. */
+  const next = $derived.by(() => {
+    let best: { exam: (typeof store.exams)[number]; start: Date; today: boolean } | null = null;
+    for (const exam of store.exams) {
+      const phase = examPhase(exam, clock.now);
+      const start = examStart(exam);
+      if (!start || (phase !== 'ahead' && phase !== 'today')) continue;
+      if (!best || start < best.start) best = { exam, start, today: phase === 'today' };
+    }
+    return best;
+  });
+  const todayKey = $derived(dateKey(clock.now));
 
   async function create(e: Event) {
     e.preventDefault();
@@ -31,6 +48,21 @@
 </header>
 
 <div class="page-body stack">
+  {#if next}
+    <a class="card hero" href="#/exam/{next.exam.id}">
+      <span class="hlabel">
+        <Icon name="calendar" size={17} />
+        {next.today ? 'Exam day' : 'Next exam'} · {formatDay(next.exam.examDate!, clock.now, true)}{isTime(next.exam.examTime) ? `, ${formatTime(next.exam.examTime)}` : ''}
+      </span>
+      <span class="hname">{next.exam.name}</span>
+      {#if next.today}
+        <span class="good">Good luck today!</span>
+      {:else}
+        <Countdown to={next.start} />
+      {/if}
+    </a>
+  {/if}
+
   <div class="row between">
     <h1 class="m0">Your exams</h1>
     {#if store.exams.length}<span class="small muted">{plural(store.exams.length, 'exam')}</span>{/if}
@@ -46,6 +78,10 @@
         <span class="ico"><Icon name="book" size={22} /></span>
         <span class="info">
           <span class="name">{exam.name}</span>
+          {#if exam.examDate}
+            {@const days = daysBetween(todayKey, exam.examDate)}
+            <span class="small examline" class:past={days < 0}><Icon name="calendar" size={14} /> Exam {formatDay(exam.examDate, clock.now)} · {relativeDay(days)}</span>
+          {/if}
           <span class="small muted">{plural(qs.length, 'question')}{sets.length > 1 ? ` · ${sets.length} sets` : ''} · {plural(store.topicsOf(exam.id).filter(Boolean).length, 'topic')}</span>
           <span class="bar" aria-hidden="true"><span style:width="{qs.length ? Math.round((st.answered / qs.length) * 100) : 0}%"></span></span>
           <span class="small muted">{st.answered} answered ({qs.length ? Math.round((st.answered / qs.length) * 100) : 0}%) · {st.right} correct</span>
@@ -112,6 +148,54 @@
     font-size: 1.25rem;
     font-weight: 700;
     color: var(--accent);
+  }
+
+  /* The next exam's countdown, first thing on opening the app. */
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--text);
+    text-decoration: none;
+    border-color: var(--accent-soft);
+    box-shadow: var(--shadow);
+  }
+
+  .hlabel {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+  }
+
+  .hname {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .good {
+    font-size: 1.15rem;
+    font-weight: 650;
+    color: var(--ok);
+  }
+
+  .examline {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .examline.past {
+    color: var(--text-2);
+    font-weight: 500;
   }
 
   .between {

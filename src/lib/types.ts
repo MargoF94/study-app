@@ -17,6 +17,10 @@ export interface BaseRecord {
 export interface Exam extends BaseRecord {
   name: string;
   order: number;
+  /** The exam's date (YYYY-MM-DD, local), for the countdown. */
+  examDate?: string;
+  /** Its start time (HH:MM, local), if known. */
+  examTime?: string;
 }
 
 /** A group of questions within an exam, usually one sheet or CSV file. */

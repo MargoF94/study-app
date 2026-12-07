@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
+  import { isDate, isTime } from '../lib/calendar';
   import { router } from '../lib/router.svelte';
   import { store } from '../lib/store.svelte';
   import { toasts } from '../lib/toast.svelte';
@@ -13,6 +14,25 @@
   const exam = $derived(store.exam(examId));
   const sets = $derived(store.setsOf(examId));
   let name = $state(untrack(() => store.exam(examId)?.name ?? ''));
+  let examDate = $state(untrack(() => store.exam(examId)?.examDate ?? ''));
+  let examTime = $state(untrack(() => store.exam(examId)?.examTime ?? ''));
+  const dateChanged = $derived(!!exam && ((examDate || undefined) !== exam.examDate || ((examDate && examTime) || undefined) !== exam.examTime));
+
+  async function saveDate(e: Event) {
+    e.preventDefault();
+    if (!exam) return;
+    if (examDate && !isDate(examDate)) return void toasts.show('Enter the date as day, month and year.', 'error');
+    await store.saveExam({ ...exam, examDate: examDate || undefined, examTime: examDate && isTime(examTime) ? examTime : undefined });
+    toasts.show(examDate ? 'Exam date saved.' : 'Exam date removed.');
+  }
+
+  async function removeDate() {
+    if (!exam) return;
+    examDate = '';
+    examTime = '';
+    await store.saveExam({ ...exam, examDate: undefined, examTime: undefined });
+    toasts.show('Exam date removed.');
+  }
 
   async function saveName(e: Event) {
     e.preventDefault();
@@ -61,6 +81,19 @@
     <form class="card stack" onsubmit={saveName}>
       <label class="field"><span>Exam name</span><input bind:value={name} /></label>
       <div><button class="btn primary" disabled={!name.trim() || name.trim() === exam.name}>Save name</button></div>
+    </form>
+
+    <form class="card stack" onsubmit={saveDate}>
+      <h2 class="m0">Exam date</h2>
+      <div class="grid-2">
+        <label class="field"><span>Date</span><input type="date" bind:value={examDate} /></label>
+        <label class="field"><span>Start time (optional)</span><input type="time" bind:value={examTime} disabled={!examDate} /></label>
+      </div>
+      <p class="small muted m0">A countdown to the exam shows on the home screen and on the exam page.</p>
+      <div class="row">
+        <button class="btn primary" disabled={!dateChanged}>Save date</button>
+        {#if exam.examDate}<button type="button" class="btn ghost" onclick={removeDate}>Remove date</button>{/if}
+      </div>
     </form>
 
     <section class="card stack">
