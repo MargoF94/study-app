@@ -1,7 +1,9 @@
 <script lang="ts">
   import Countdown from '../components/Countdown.svelte';
   import Icon from '../components/Icon.svelte';
+  import PlanRow from '../components/PlanRow.svelte';
   import SyncBadge from '../components/SyncBadge.svelte';
+  import { plansOn, upcoming } from '../lib/plans';
   import { dateKey, daysBetween, examPhase, examStart, formatDay, formatTime, isTime, relativeDay } from '../lib/calendar';
   import { clock } from '../lib/clock.svelte';
   import { router } from '../lib/router.svelte';
@@ -25,6 +27,8 @@
     return best;
   });
   const todayKey = $derived(dateKey(clock.now));
+  const todays = $derived(plansOn(store.plans, todayKey));
+  const nextPlan = $derived(todays.length ? null : (upcoming(store.plans, todayKey, 1)[0] ?? null));
 
   async function create(e: Event) {
     e.preventDefault();
@@ -43,6 +47,7 @@
   <div class="inner">
     <span class="brand"><Icon name="book" size={22} /> Study Log</span>
     <SyncBadge />
+    <a class="btn ghost icon" href="#/calendar" aria-label="Calendar" title="Calendar"><Icon name="calendar" size={22} /></a>
     <a class="btn ghost icon" href="#/settings" aria-label="Settings" title="Settings"><Icon name="settings" size={22} /></a>
   </div>
 </header>
@@ -61,6 +66,23 @@
         <Countdown to={next.start} />
       {/if}
     </a>
+  {/if}
+
+  {#if store.plans.length}
+    <section class="card plan-today" aria-label="Today's study">
+      <div class="row between">
+        <h2 class="m0">Today</h2>
+        <a class="btn ghost small" href="#/calendar">Calendar <Icon name="next" size={16} /></a>
+      </div>
+      {#each todays as p (p.id)}
+        <PlanRow plan={p} date={todayKey} showExam={store.exams.length > 1} />
+      {:else}
+        <p class="small muted m0">Nothing planned for today.</p>
+        {#if nextPlan}
+          <PlanRow plan={nextPlan.plan} date={nextPlan.date} showExam={store.exams.length > 1} showDay />
+        {/if}
+      {/each}
+    </section>
   {/if}
 
   <div class="row between">
@@ -148,6 +170,12 @@
     font-size: 1.25rem;
     font-weight: 700;
     color: var(--accent);
+  }
+
+  .plan-today {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   /* The next exam's countdown, first thing on opening the app. */

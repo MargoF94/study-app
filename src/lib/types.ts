@@ -134,6 +134,25 @@ export interface LinkGroup extends BaseRecord {
   order: number;
 }
 
+/** Time you plan to study: once, or every week on some days. Dates and times are local. */
+export interface StudyPlan extends BaseRecord {
+  examId: string;
+  /** What to study, e.g. "Practice exam 3" (empty: just the exam). */
+  title: string;
+  /** The day (the first one, when it repeats), YYYY-MM-DD. */
+  date: string;
+  /** HH:MM. */
+  start: string;
+  end: string;
+  /** Repeats every week on these days (0 = Sunday … 6 = Saturday); all seven = every day. */
+  days?: number[];
+  /** The last day it repeats, YYYY-MM-DD (no end when missing). */
+  until?: string;
+  note?: string;
+  /** The days you ticked it off, YYYY-MM-DD. */
+  done?: string[];
+}
+
 /** One answer you gave: when, which options (0-based) and whether it was right. */
 export interface Answer {
   at: string;
@@ -185,11 +204,12 @@ export interface Collections {
   links: Link[];
   files: Attachment[];
   linkGroups: LinkGroup[];
+  plans: StudyPlan[];
 }
 
 export type CollectionName = keyof Collections;
 
-export const COLLECTION_NAMES: CollectionName[] = ['exams', 'sets', 'questions', 'notes', 'marks', 'ink', 'progress', 'sessions', 'settings', 'links', 'files', 'linkGroups'];
+export const COLLECTION_NAMES: CollectionName[] = ['exams', 'sets', 'questions', 'notes', 'marks', 'ink', 'progress', 'sessions', 'settings', 'links', 'files', 'linkGroups', 'plans'];
 
 /** Width of a question page in page units on phones (and before wide pages). Handwriting is stored in these units. */
 export const PAGE_WIDTH = 440;

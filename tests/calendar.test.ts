@@ -19,6 +19,8 @@ import {
   remaining,
   rrule,
 } from '../src/lib/calendar';
+import { examColor, planEvent, plansOn, repeatLabel, upcoming } from '../src/lib/plans';
+import type { StudyPlan } from '../src/lib/types';
 
 test('local dates and times', () => {
   expect(dateKey(localDate('2026-12-20', '09:30'))).toBe('2026-12-20');
@@ -120,4 +122,25 @@ test('.ics files for Apple Calendar, Outlook and Google', () => {
   // Long lines are folded at 75 bytes without splitting a character
   for (const l of lines) expect(new TextEncoder().encode(l).length).toBeLessThanOrEqual(75);
   expect(ics.replace(/\r\n /g, '')).toContain('SUMMARY:Exam: Salesforce Certified Marketing Cloud Next Consultant — 試験日');
+});
+
+
+test('planned study time: on a day, coming up, and as a calendar event', () => {
+  const T = '2026-12-07T00:00:00.000Z';
+  const plan = (id: string, extra: Partial<StudyPlan>): StudyPlan => ({ id, createdAt: T, updatedAt: T, examId: 'e1', title: '', date: '2026-12-07', start: '19:00', end: '20:00', ...extra });
+  const weekly = plan('w', { title: 'Practice exam 3', date: '2026-12-08', days: [1, 3], until: '2026-12-20', start: '19:00', end: '20:30', note: 'Flagged ones first' }); // planned on a Tuesday, for Mon and Wed
+  const morning = plan('m', { date: '2026-12-09', start: '07:00', end: '07:30' });
+  const plans = [weekly, morning];
+  expect(plansOn(plans, '2026-12-09').map((p) => p.id)).toEqual(['m', 'w']);
+  expect(plansOn(plans, '2026-12-08').map((p) => p.id)).toEqual([]); // a Tuesday: not one of its days
+  expect(upcoming(plans, '2026-12-08', 4).map((x) => `${x.date} ${x.plan.id}`)).toEqual(['2026-12-09 m', '2026-12-09 w', '2026-12-14 w', '2026-12-16 w']);
+  expect(repeatLabel(weekly, (d) => `[${d}]`)).toMatch(/^Every .+ and .+ until \[2026-12-20\]$/);
+  expect(repeatLabel(morning, (d) => d)).toBe('');
+  const ev = planEvent(weekly, 'MC Next', 'https://x/#/exam/e1');
+  expect(ev.date).toBe('2026-12-09'); // its first real day, a Wednesday
+  expect(ev.title).toBe('Study: Practice exam 3');
+  expect(ev.details).toBe('MC Next\n\nFlagged ones first\n\nStudy Log: https://x/#/exam/e1');
+  expect(planEvent(morning, 'MC Next', 'l').title).toBe('Study: MC Next');
+  const exams = [{ id: 'e1', createdAt: T, updatedAt: T, name: 'A', order: 0 }, { id: 'e2', createdAt: T, updatedAt: T, name: 'B', order: 1 }];
+  expect(examColor(exams, 'e2')).not.toBe(examColor(exams, 'e1'));
 });

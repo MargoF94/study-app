@@ -4,7 +4,7 @@ import * as db from './db';
 import { questionOrder, type ImportRecords } from './import/plan';
 import { emptyCollections, mergeCollections } from './merge';
 import { COLLECTION_NAMES } from './types';
-import type { Attachment, BaseRecord, CollectionName, Collections, Exam, Ink, Link, LinkGroup, Marks, Note, Progress, Question, QuestionSet, Session, Settings } from './types';
+import type { Attachment, BaseRecord, CollectionName, Collections, Exam, Ink, Link, LinkGroup, StudyPlan, Marks, Note, Progress, Question, QuestionSet, Session, Settings } from './types';
 import { collator, nowIso } from './util';
 
 type Listener = () => void;
@@ -50,6 +50,9 @@ class Store {
   /** Each exam's links, in the order they were added. */
   linksByExam = $derived(groupBy(live(this.data.links).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt)), (l) => l.examId));
   linksById = $derived(byId(this.data.links));
+  /** Study time you planned, for every exam. */
+  plans = $derived(live(this.data.plans).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)));
+  plansById = $derived(byId(this.data.plans));
   /** Each exam's groups of links, in their order. */
   linkGroupsByExam = $derived(groupBy(live(this.data.linkGroups).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt)), (g) => g.examId));
   /** Each question's attached files, in the order they were added. */
@@ -210,6 +213,7 @@ class Store {
     await this.remove('progress', mine(this.data.progress));
     await this.remove('links', mine(this.data.links));
     await this.remove('linkGroups', mine(this.data.linkGroups));
+    await this.remove('plans', mine(this.data.plans));
     await this.deleteAttachments(mine(this.data.files));
     const session = this.sessions.get(e.id);
     if (session) await this.remove('sessions', [session]);
@@ -281,6 +285,20 @@ class Store {
 
   async deleteLink(l: Link): Promise<void> {
     await this.remove('links', [l]);
+  }
+
+  async savePlan(p: StudyPlan): Promise<void> {
+    await this.put('plans', [p]);
+  }
+
+  async deletePlan(p: StudyPlan): Promise<void> {
+    await this.remove('plans', [p]);
+  }
+
+  /** Ticks study time off for a day (or unticks it). */
+  async toggleDone(p: StudyPlan, date: string): Promise<void> {
+    const done = p.done ?? [];
+    await this.put('plans', [{ ...p, done: done.includes(date) ? done.filter((d) => d !== date) : [...done, date].sort() }]);
   }
 
   async saveLinkGroups(list: LinkGroup[]): Promise<void> {

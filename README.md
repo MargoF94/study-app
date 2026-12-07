@@ -45,6 +45,15 @@ Reading Log and Money Log. Your data stays on your devices and syncs to a privat
   every device; text size is set on each device. A question you have written on keeps the font and
   size it was written on, so the handwriting stays on its words.
 - **Clean / Notes**: Clean hides every note, highlight and handwriting; Notes shows all of it.
+- **Exam date**: set the date (and start time, if you know it) under Edit exam. Opening the app shows
+  the next exam with a live countdown; the exam page shows it too, with **Add to Google Calendar**.
+- **Calendar** (the calendar button on the home screen, or **Study plan** on an exam's page): plan
+  study time once or every week on the days you choose, until a date (the exam day by default). The
+  month view shows study times and exam days; tick study off when it's done; today's plan is on the
+  home screen. Each study time has a **Google Calendar** button that opens Google Calendar with it
+  filled in, repeats included, ready to save. **Save all as a calendar file (.ics)** adds everything at
+  once to Apple Calendar (open it on iPad) or Google Calendar (Settings → Import on a computer).
+  Calendars keep their own copy: after changing a study time in the app, add it there again.
 
 ## Using it
 
@@ -92,6 +101,7 @@ study-data/
   exams/<exam>/progress.json         answers (each one kept, the latest 100 per question) and flags
   exams/<exam>/links.json            links on questions and on the exam
   exams/<exam>/link-groups.json      the exam's groups of links (names and order)
+  exams/<exam>/calendar.json         study time you planned (the exam date is in study.json)
   exams/<exam>/files.json            the list of attached files (name, type, size, question)
   exams/<exam>/files/<id>.<ext>      the attached files themselves
   exams/<exam>/ink/<question>.json   handwriting for one question
