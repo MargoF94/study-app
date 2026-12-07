@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import ExamDate from '../components/ExamDate.svelte';
+  import ExamDocs from '../components/ExamDocs.svelte';
   import ExamLinks from '../components/ExamLinks.svelte';
   import ExamPlans from '../components/ExamPlans.svelte';
   import TopBar from '../components/TopBar.svelte';
@@ -214,6 +215,8 @@
     <ExamPlans {examId} />
 
     <ExamLinks {examId} />
+
+    <ExamDocs {examId} />
 
     <section class="card list">
       <h2>Questions</h2>

@@ -8,20 +8,21 @@
 //   exams/<exam>/calendar.json         study time you planned
 //   exams/<exam>/files.json            attached files (the files themselves: exams/<exam>/files/)
 //   exams/<exam>/ink/<question>.json   handwriting for one question
+//   exams/<exam>/pdf-notes/<file>.json your notes on one PDF's pages
 // Records are written one per line with sorted keys, so git diffs show exactly
 // which records changed and a file's text (and git sha) only changes with its data.
 import { APP_ID, COLLECTION_NAMES, SCHEMA, type BaseRecord, type CollectionName, type Collections } from './types';
 
 export const MAIN_PATH = 'study.json';
 const EXAM_FILE = /^exams\/[^/]+\/(questions|notes|progress|links|link-groups|calendar|files)\.json$/;
-const INK_FILE = /^exams\/[^/]+\/ink\/[^/]+\.json$/;
+const INK_FILE = /^exams\/[^/]+\/(ink|pdf-notes)\/[^/]+\.json$/;
 
 export function isDataPath(path: string): boolean {
   return path === MAIN_PATH || EXAM_FILE.test(path) || INK_FILE.test(path);
 }
 
 export function emptyCollections(): Collections {
-  return { exams: [], sets: [], questions: [], notes: [], marks: [], ink: [], progress: [], sessions: [], settings: [], links: [], files: [], linkGroups: [], plans: [] };
+  return { exams: [], sets: [], questions: [], notes: [], marks: [], ink: [], progress: [], sessions: [], settings: [], links: [], files: [], linkGroups: [], plans: [], pdfNotes: [] };
 }
 
 const byId = (x: BaseRecord, y: BaseRecord) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
@@ -98,6 +99,7 @@ export function toFiles(c: Collections): Map<string, string> {
   for (const p of c.plans) add(`${examDir(p.examId)}/calendar.json`, 'plans', p);
   for (const f of c.files) add(`${examDir(f.examId)}/files.json`, 'files', f);
   for (const i of c.ink) add(`${examDir(i.examId)}/ink/${safe(i.questionId)}.json`, 'ink', i);
+  for (const n of c.pdfNotes) add(`${examDir(n.examId)}/pdf-notes/${safe(n.fileId)}.json`, 'pdfNotes', n);
   for (const [path, g] of groups) {
     if (path.endsWith('/notes.json')) {
       g.notes ??= [];

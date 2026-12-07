@@ -102,7 +102,8 @@ export interface Ink extends BaseRecord {
  */
 export interface Attachment extends BaseRecord {
   examId: string;
-  questionId: string;
+  /** The question it's attached to; none for the exam's own documents (its PDFs). */
+  questionId?: string;
   /** File name as shown. */
   name: string;
   /** MIME type, e.g. image/jpeg or application/pdf. */
@@ -132,6 +133,21 @@ export interface LinkGroup extends BaseRecord {
   examId: string;
   name: string;
   order: number;
+}
+
+/** Width of a PDF page in page units: notes written on it are stored in these units. */
+export const PDF_PAGE_WIDTH = 800;
+
+/** Your notes on one page of a PDF: handwriting and a typed note. id = `${fileId}.${page}`. */
+export interface PdfNote extends BaseRecord {
+  examId: string;
+  /** The PDF (an attached file). */
+  fileId: string;
+  /** Page number, from 1. */
+  page: number;
+  /** In page units: the page is PDF_PAGE_WIDTH wide. */
+  strokes: Stroke[];
+  text?: string;
 }
 
 /** Time you plan to study: once, or every week on some days. Dates and times are local. */
@@ -205,11 +221,12 @@ export interface Collections {
   files: Attachment[];
   linkGroups: LinkGroup[];
   plans: StudyPlan[];
+  pdfNotes: PdfNote[];
 }
 
 export type CollectionName = keyof Collections;
 
-export const COLLECTION_NAMES: CollectionName[] = ['exams', 'sets', 'questions', 'notes', 'marks', 'ink', 'progress', 'sessions', 'settings', 'links', 'files', 'linkGroups', 'plans'];
+export const COLLECTION_NAMES: CollectionName[] = ['exams', 'sets', 'questions', 'notes', 'marks', 'ink', 'progress', 'sessions', 'settings', 'links', 'files', 'linkGroups', 'plans', 'pdfNotes'];
 
 /** Width of a question page in page units on phones (and before wide pages). Handwriting is stored in these units. */
 export const PAGE_WIDTH = 440;

@@ -29,6 +29,7 @@ export function commitMessage(path: string): string {
   if (path === MAIN_PATH) return 'Update exams and settings';
   const m = path.match(/^exams\/[^/]+\/(questions|notes|progress|links|link-groups|calendar|files)\.json$/);
   if (m) return `Update ${m[1].replace('-', ' ')}`;
+  if (/\/pdf-notes\//.test(path)) return 'Update PDF notes';
   return 'Update handwriting';
 }
 

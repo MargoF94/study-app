@@ -7,6 +7,7 @@
   import { toasts } from './lib/toast.svelte';
   import { ui } from './lib/ui.svelte';
   import Calendar from './pages/Calendar.svelte';
+  import DocViewer from './pages/DocViewer.svelte';
   import Exam from './pages/Exam.svelte';
   import ExamForm from './pages/ExamForm.svelte';
   import Exams from './pages/Exams.svelte';
@@ -41,7 +42,7 @@
 
   // Leaving the study screen ends writing, so pages elsewhere scroll normally.
   $effect(() => {
-    if (seg[2] !== 'study') ui.writing = false;
+    if (seg[2] !== 'study' && seg[0] !== 'doc') ui.writing = false;
   });
 </script>
 
@@ -63,6 +64,8 @@
   <Settings />
 {:else if seg[0] === 'calendar'}
   <Calendar />
+{:else if seg[0] === 'doc' && seg[1]}
+  {#key seg[1]}<DocViewer id={seg[1]} />{/key}
 {:else if seg[0] === 'plan' && seg[1] === 'new'}
   {#key router.route.query.toString()}<PlanForm />{/key}
 {:else if seg[0] === 'plan' && seg[1] && seg[2] === 'edit'}

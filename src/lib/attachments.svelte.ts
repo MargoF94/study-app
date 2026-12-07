@@ -59,11 +59,11 @@ class Attachments {
   /** Downloads under way, by attachment id. */
   #downloads = new Map<string, Promise<Blob | undefined>>();
 
-  /** Adds files to a question. Returns how many were added and why any were not. */
-  async add(q: Question, files: File[]): Promise<{ added: number; problems: string[] }> {
+  /** Adds files to a question, or to an exam's documents (no question). Returns how many were added and why any were not. */
+  async add(to: { examId: string; questionId?: string }, files: File[]): Promise<{ added: number; problems: string[] }> {
     const problems: string[] = [];
     const records: Attachment[] = [];
-    const existing = store.attachmentsFor(q);
+    const existing = store.data.files.filter((f) => !f.deleted && f.examId === to.examId && f.questionId === to.questionId);
     let order = existing.length ? Math.max(...existing.map((a) => a.order)) + 1 : 0;
     for (const file of files) {
       let name = nameOf(file);
@@ -87,12 +87,12 @@ class Attachments {
         id,
         createdAt: '',
         updatedAt: '',
-        examId: q.examId,
-        questionId: q.id,
+        examId: to.examId,
+        ...(to.questionId ? { questionId: to.questionId } : {}),
         name,
         type,
         size: blob.size,
-        path: attachmentPath(q.examId, id, extensionOf(name, type)),
+        path: attachmentPath(to.examId, id, extensionOf(name, type)),
         width,
         height,
         order: order++,

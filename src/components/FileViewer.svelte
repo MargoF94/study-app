@@ -4,7 +4,7 @@
   // shared/saved. Swipe, the arrow buttons or the arrow keys go to the next file.
   import { tick, untrack } from 'svelte';
   import { attachments } from '../lib/attachments.svelte';
-  import { badgeOf, canOpen, formatBytes, isImage, kindOf } from '../lib/files';
+  import { badgeOf, canOpen, formatBytes, isImage, isPdf, kindOf } from '../lib/files';
   import { toasts } from '../lib/toast.svelte';
   import type { Attachment } from '../lib/types';
   import Icon from './Icon.svelte';
@@ -192,8 +192,11 @@
               <p class="dnote">This browser can't show this picture. Save it to open it in another app.</p>
             {/if}
             <div class="row center">
+              {#if isPdf(file)}
+                <a class="btn primary" href="#/doc/{file.id}"><Icon name="pen" size={18} /> Open with notes</a>
+              {/if}
               {#if url && canOpen(file) && !isImage(file.type)}
-                <a class="btn primary" href={url} target="_blank" rel="noopener noreferrer"><Icon name="external" size={18} /> Open</a>
+                <a class="btn" class:primary={!isPdf(file)} href={url} target="_blank" rel="noopener noreferrer"><Icon name="external" size={18} /> Open</a>
               {/if}
               <button type="button" class="btn" onclick={save} disabled={!shareable}>
                 <Icon name={touch ? 'share' : 'download'} size={18} />

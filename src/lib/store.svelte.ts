@@ -4,7 +4,7 @@ import * as db from './db';
 import { questionOrder, type ImportRecords } from './import/plan';
 import { emptyCollections, mergeCollections } from './merge';
 import { COLLECTION_NAMES } from './types';
-import type { Attachment, BaseRecord, CollectionName, Collections, Exam, Ink, Link, LinkGroup, StudyPlan, Marks, Note, Progress, Question, QuestionSet, Session, Settings } from './types';
+import type { Attachment, BaseRecord, CollectionName, Collections, Exam, Ink, Link, LinkGroup, PdfNote, StudyPlan, Marks, Note, Progress, Question, QuestionSet, Session, Settings } from './types';
 import { collator, nowIso } from './util';
 
 type Listener = () => void;
@@ -56,7 +56,20 @@ class Store {
   /** Each exam's groups of links, in their order. */
   linkGroupsByExam = $derived(groupBy(live(this.data.linkGroups).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt)), (g) => g.examId));
   /** Each question's attached files, in the order they were added. */
-  filesByQuestion = $derived(groupBy(live(this.data.files).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt)), (f) => f.questionId));
+  filesByQuestion = $derived(groupBy(live(this.data.files).filter((f) => f.questionId).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt)), (f) => f.questionId!));
+  /** Each exam's own documents (its PDFs), in the order they were added. */
+  docsByExam = $derived(groupBy(live(this.data.files).filter((f) => !f.questionId).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt)), (f) => f.examId));
+  filesById = $derived(byId(this.data.files));
+  /** Notes on PDFs, by file, then page. */
+  pdfNotesByFile = $derived.by(() => {
+    const out = new Map<string, Map<number, PdfNote>>();
+    for (const n of live(this.data.pdfNotes)) {
+      let pages = out.get(n.fileId);
+      if (!pages) out.set(n.fileId, (pages = new Map()));
+      pages.set(n.page, n);
+    }
+    return out;
+  });
   settings = $derived<Settings>(this.data.settings.find((s) => s.id === 'settings' && !s.deleted) ?? DEFAULT_SETTINGS);
 
   #listeners = new Set<Listener>();
@@ -187,6 +200,10 @@ class Store {
     return this.filesByQuestion.get(q.id) ?? [];
   }
 
+  docsOf(examId: string): Attachment[] {
+    return this.docsByExam.get(examId) ?? [];
+  }
+
   /** A question's own links (not the exam's). */
   linksFor(q: Question): Link[] {
     return this.linksOf(q.examId).filter((l) => l.questionId === q.id);
@@ -214,6 +231,7 @@ class Store {
     await this.remove('links', mine(this.data.links));
     await this.remove('linkGroups', mine(this.data.linkGroups));
     await this.remove('plans', mine(this.data.plans));
+    await this.remove('pdfNotes', mine(this.data.pdfNotes));
     await this.deleteAttachments(mine(this.data.files));
     const session = this.sessions.get(e.id);
     if (session) await this.remove('sessions', [session]);
@@ -228,7 +246,7 @@ class Store {
     const qs = this.data.questions.filter((q) => q.setId === s.id && !q.deleted);
     const ids = new Set(qs.map((q) => q.id));
     await this.remove('links', this.data.links.filter((l) => l.questionId && ids.has(l.questionId) && !l.deleted));
-    await this.deleteAttachments(this.data.files.filter((f) => ids.has(f.questionId) && !f.deleted));
+    await this.deleteAttachments(this.data.files.filter((f) => !!f.questionId && ids.has(f.questionId) && !f.deleted));
     await this.remove('questions', qs);
     await this.remove('sets', [s]);
   }
@@ -275,8 +293,17 @@ class Store {
   /** Deletes files: the records sync as deletions (the next sync removes them from the repo). */
   async deleteAttachments(list: Attachment[]): Promise<void> {
     if (!list.length) return;
+    const ids = new Set(list.map((a) => a.id));
+    await this.remove('pdfNotes', this.data.pdfNotes.filter((n) => ids.has(n.fileId) && !n.deleted));
     await this.remove('files', list);
     for (const a of list) await db.deleteBlob(a.id);
+  }
+
+  /** Saves your handwriting and/or typed note on a page of a PDF. */
+  async savePdfNote(file: Attachment, page: number, patch: Partial<Pick<PdfNote, 'strokes' | 'text'>>): Promise<void> {
+    const id = `${file.id}.${page}`;
+    const existing = this.pdfNotesByFile.get(file.id)?.get(page);
+    await this.put('pdfNotes', [existing ? { ...existing, ...patch } : { id, examId: file.examId, fileId: file.id, page, createdAt: '', updatedAt: '', strokes: [], ...patch }]);
   }
 
   async saveLink(l: Link): Promise<void> {

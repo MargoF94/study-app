@@ -45,6 +45,12 @@ Reading Log and Money Log. Your data stays on your devices and syncs to a privat
   every device; text size is set on each device. A question you have written on keeps the font and
   size it was written on, so the handwriting stays on its words.
 - **Clean / Notes**: Clean hides every note, highlight and handwriting; Notes shows all of it.
+- **PDFs** (on an exam's page): add PDFs such as the exam guide (on iPad from Files, iCloud Drive or
+  Google Drive via Browse) and read them in the app, page by page. **Write** puts the Apple Pencil pen
+  and highlighter on the pages; **Add a note** under a page types a note there. Notes are saved with
+  your data and sync, the PDF itself isn't changed, and it opens again at the page you were on. A PDF
+  attached to a question opens the same way (**Open with notes**). PDF.js shows the pages; Japanese
+  PDFs work too.
 - **Exam date**: set the date (and start time, if you know it) under Edit exam. Opening the app shows
   the next exam with a live countdown; the exam page shows it too, with **Add to Google Calendar**.
 - **Calendar** (the calendar button on the home screen, or **Study plan** on an exam's page): plan
@@ -105,6 +111,7 @@ study-data/
   exams/<exam>/files.json            the list of attached files (name, type, size, question)
   exams/<exam>/files/<id>.<ext>      the attached files themselves
   exams/<exam>/ink/<question>.json   handwriting for one question
+  exams/<exam>/pdf-notes/<file>.json your handwriting and notes on one PDF's pages
 ```
 
 One record per line with sorted keys, so GitHub's history shows exactly what changed. Sync downloads

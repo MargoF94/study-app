@@ -83,3 +83,15 @@ test('sizes read naturally', () => {
   expect(formatBytes(1.5 * 1024 * 1024)).toBe('1.5 MB');
   expect(formatBytes(20 * 1024 * 1024)).toBe('20 MB');
 });
+
+test('notes on a PDF are saved in one file per PDF', () => {
+  const c = emptyCollections();
+  c.pdfNotes = [
+    { id: 'f1.2', createdAt: T, updatedAt: T, examId: 'e1', fileId: 'f1', page: 2, strokes: [{ tool: 'pen', color: 'ink', size: 2, pts: [400, 500, 0.5] }] },
+    { id: 'f1.3', createdAt: T, updatedAt: T, examId: 'e1', fileId: 'f1', page: 3, strokes: [], text: 'Data kits are per Data Space' },
+  ];
+  const files = toFiles(c);
+  expect(isDataPath('exams/e1/pdf-notes/f1.json')).toBe(true);
+  expect(parseFile(files.get('exams/e1/pdf-notes/f1.json')!).pdfNotes).toEqual(c.pdfNotes);
+  expect(commitMessage('exams/e1/pdf-notes/f1.json')).toBe('Update PDF notes');
+});

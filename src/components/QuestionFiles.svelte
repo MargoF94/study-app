@@ -32,7 +32,7 @@
     const q = question; // the question on screen now, even if the page moves on meanwhile
     adding++;
     try {
-      const { added, problems } = await attachments.add(q, list);
+      const { added, problems } = await attachments.add({ examId: q.examId, questionId: q.id }, list);
       for (const p of problems) toasts.show(p, 'error', 6000);
       if (added) toasts.show(added === 1 ? 'File added.' : `${added} files added.`);
     } catch (e) {
