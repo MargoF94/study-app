@@ -7,6 +7,8 @@
   import { toasts } from './lib/toast.svelte';
   import { ui } from './lib/ui.svelte';
   import Calendar from './pages/Calendar.svelte';
+  import Course from './pages/Course.svelte';
+  import CourseForm from './pages/CourseForm.svelte';
   import DocViewer from './pages/DocViewer.svelte';
   import Exam from './pages/Exam.svelte';
   import ExamForm from './pages/ExamForm.svelte';
@@ -19,6 +21,8 @@
   import QuestionList from './pages/QuestionList.svelte';
   import Settings from './pages/Settings.svelte';
   import Study from './pages/Study.svelte';
+  import Video from './pages/Video.svelte';
+  import VideoForm from './pages/VideoForm.svelte';
 
   let loadError = $state('');
 
@@ -78,6 +82,18 @@
   {#key seg[1]}<QuestionList examId={seg[1]} />{/key}
 {:else if seg[0] === 'exam' && seg[1] && seg[2] === 'links'}
   {#key seg[1]}<Links examId={seg[1]} />{/key}
+{:else if seg[0] === 'course' && seg[1] === 'new'}
+  {#key router.route.query.toString()}<CourseForm />{/key}
+{:else if seg[0] === 'course' && seg[1] && seg[2] === 'edit'}
+  {#key seg[1]}<CourseForm id={seg[1]} />{/key}
+{:else if seg[0] === 'course' && seg[1]}
+  {#key seg[1]}<Course id={seg[1]} />{/key}
+{:else if seg[0] === 'video' && seg[1] === 'new'}
+  {#key router.route.query.toString()}<VideoForm />{/key}
+{:else if seg[0] === 'video' && seg[1] && seg[2] === 'edit'}
+  {#key seg[1]}<VideoForm id={seg[1]} />{/key}
+{:else if seg[0] === 'video' && seg[1]}
+  {#key seg[1]}<Video id={seg[1]} />{/key}
 {:else if seg[0] === 'link' && seg[1] === 'new'}
   {#key router.route.query.toString()}<LinkForm />{/key}
 {:else if seg[0] === 'link' && seg[1] && seg[2] === 'edit'}

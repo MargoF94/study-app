@@ -7,22 +7,24 @@
 //   exams/<exam>/link-groups.json      the exam's groups of links
 //   exams/<exam>/calendar.json         study time you planned
 //   exams/<exam>/files.json            attached files (the files themselves: exams/<exam>/files/)
+//   exams/<exam>/courses.json          video courses, their themes and videos (and where you are with each)
 //   exams/<exam>/ink/<question>.json   handwriting for one question
 //   exams/<exam>/pdf-notes/<file>.json your notes on one PDF's pages
+//   exams/<exam>/course-notes/<course>.json  your notes on one course and its videos
 // Records are written one per line with sorted keys, so git diffs show exactly
 // which records changed and a file's text (and git sha) only changes with its data.
 import { APP_ID, COLLECTION_NAMES, SCHEMA, type BaseRecord, type CollectionName, type Collections } from './types';
 
 export const MAIN_PATH = 'study.json';
-const EXAM_FILE = /^exams\/[^/]+\/(questions|notes|progress|links|link-groups|calendar|files)\.json$/;
-const INK_FILE = /^exams\/[^/]+\/(ink|pdf-notes)\/[^/]+\.json$/;
+const EXAM_FILE = /^exams\/[^/]+\/(questions|notes|progress|links|link-groups|calendar|files|courses)\.json$/;
+const INK_FILE = /^exams\/[^/]+\/(ink|pdf-notes|course-notes)\/[^/]+\.json$/;
 
 export function isDataPath(path: string): boolean {
   return path === MAIN_PATH || EXAM_FILE.test(path) || INK_FILE.test(path);
 }
 
 export function emptyCollections(): Collections {
-  return { exams: [], sets: [], questions: [], notes: [], marks: [], ink: [], progress: [], sessions: [], settings: [], links: [], files: [], linkGroups: [], plans: [], pdfNotes: [] };
+  return { exams: [], sets: [], questions: [], notes: [], marks: [], ink: [], progress: [], sessions: [], settings: [], links: [], files: [], linkGroups: [], plans: [], pdfNotes: [], courses: [], courseThemes: [], videos: [], courseNotes: [] };
 }
 
 const byId = (x: BaseRecord, y: BaseRecord) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
@@ -100,10 +102,20 @@ export function toFiles(c: Collections): Map<string, string> {
   for (const f of c.files) add(`${examDir(f.examId)}/files.json`, 'files', f);
   for (const i of c.ink) add(`${examDir(i.examId)}/ink/${safe(i.questionId)}.json`, 'ink', i);
   for (const n of c.pdfNotes) add(`${examDir(n.examId)}/pdf-notes/${safe(n.fileId)}.json`, 'pdfNotes', n);
+  // Files of their own too, so older versions of the app leave them alone.
+  for (const x of c.courses) add(`${examDir(x.examId)}/courses.json`, 'courses', x);
+  for (const t of c.courseThemes) add(`${examDir(t.examId)}/courses.json`, 'courseThemes', t);
+  for (const v of c.videos) add(`${examDir(v.examId)}/courses.json`, 'videos', v);
+  for (const n of c.courseNotes) add(`${examDir(n.examId)}/course-notes/${safe(n.courseId)}.json`, 'courseNotes', n);
   for (const [path, g] of groups) {
     if (path.endsWith('/notes.json')) {
       g.notes ??= [];
       g.marks ??= [];
+    }
+    if (path.endsWith('/courses.json')) {
+      g.courses ??= [];
+      g.courseThemes ??= [];
+      g.videos ??= [];
     }
     files.set(path, serialize(header, g));
   }

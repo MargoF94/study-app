@@ -4,7 +4,7 @@ import * as db from './db';
 import { questionOrder, type ImportRecords } from './import/plan';
 import { emptyCollections, mergeCollections } from './merge';
 import { COLLECTION_NAMES } from './types';
-import type { Attachment, BaseRecord, CollectionName, Collections, Exam, Ink, Link, LinkGroup, PdfNote, StudyPlan, Marks, Note, Progress, Question, QuestionSet, Session, Settings } from './types';
+import type { Attachment, BaseRecord, CollectionName, Collections, Course, CourseNote, CourseTheme, Exam, Ink, Link, LinkGroup, PdfNote, StudyPlan, Marks, Note, Progress, Question, QuestionSet, Session, Settings, Video, VideoStatus } from './types';
 import { collator, nowIso } from './util';
 
 type Listener = () => void;
@@ -22,6 +22,9 @@ function groupBy<T>(list: T[], key: (x: T) => string): Map<string, T[]> {
   }
   return out;
 }
+
+/** By their place, then the order they were added. */
+const byOrder = <T extends BaseRecord & { order: number }>(a: T, b: T) => a.order - b.order || a.createdAt.localeCompare(b.createdAt) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 const DEFAULT_SETTINGS: Settings = { id: 'settings', createdAt: '1970-01-01T00:00:00.000Z', updatedAt: '1970-01-01T00:00:00.000Z', theme: 'system' };
 
@@ -70,6 +73,17 @@ class Store {
     }
     return out;
   });
+  /** Each exam's video courses, in their order. */
+  coursesByExam = $derived(groupBy(live(this.data.courses).sort(byOrder), (c) => c.examId));
+  coursesById = $derived(byId(this.data.courses));
+  /** Each course's themes, in their order. */
+  themesByCourse = $derived(groupBy(live(this.data.courseThemes).sort(byOrder), (t) => t.courseId));
+  themesById = $derived(byId(this.data.courseThemes));
+  /** Each course's videos, each theme's in their order (see courseOutline for the whole course). */
+  videosByCourse = $derived(groupBy(live(this.data.videos).sort(byOrder), (v) => v.courseId));
+  videosById = $derived(byId(this.data.videos));
+  /** Your notes on courses and videos, by the course's or video's id. */
+  courseNotes = $derived(byId(this.data.courseNotes));
   settings = $derived<Settings>(this.data.settings.find((s) => s.id === 'settings' && !s.deleted) ?? DEFAULT_SETTINGS);
 
   #listeners = new Set<Listener>();
@@ -213,6 +227,24 @@ class Store {
     return this.ink.get(`${questionId}.${area}`);
   }
 
+  coursesOf(examId: string): Course[] {
+    return this.coursesByExam.get(examId) ?? [];
+  }
+
+  themesOf(courseId: string): CourseTheme[] {
+    return this.themesByCourse.get(courseId) ?? [];
+  }
+
+  videosOf(courseId: string): Video[] {
+    return this.videosByCourse.get(courseId) ?? [];
+  }
+
+  /** Whether there are notes (typed or handwritten) on a course or video. */
+  hasCourseNote(id: string): boolean {
+    const n = this.courseNotes.get(id);
+    return !!n && (n.strokes.length > 0 || !!n.text?.trim());
+  }
+
   // ---- writes --------------------------------------------------------
 
   async saveExam(e: Exam): Promise<void> {
@@ -232,6 +264,10 @@ class Store {
     await this.remove('linkGroups', mine(this.data.linkGroups));
     await this.remove('plans', mine(this.data.plans));
     await this.remove('pdfNotes', mine(this.data.pdfNotes));
+    await this.remove('courseNotes', mine(this.data.courseNotes));
+    await this.remove('videos', mine(this.data.videos));
+    await this.remove('courseThemes', mine(this.data.courseThemes));
+    await this.remove('courses', mine(this.data.courses));
     await this.deleteAttachments(mine(this.data.files));
     const session = this.sessions.get(e.id);
     if (session) await this.remove('sessions', [session]);
@@ -337,6 +373,58 @@ class Store {
     const members = this.data.links.filter((l) => l.groupId === g.id && !l.deleted);
     if (members.length) await this.put('links', members.map(({ groupId: _left, ...l }) => l));
     await this.remove('linkGroups', [g]);
+  }
+
+  async saveCourse(c: Course): Promise<void> {
+    await this.put('courses', [c]);
+  }
+
+  /** Deletes a course with its themes, videos and your notes on them. */
+  async deleteCourse(c: Course): Promise<void> {
+    const mine = <T extends BaseRecord & { courseId: string }>(list: T[]) => list.filter((r) => r.courseId === c.id && !r.deleted);
+    await this.remove('courseNotes', mine(this.data.courseNotes));
+    await this.remove('videos', mine(this.data.videos));
+    await this.remove('courseThemes', mine(this.data.courseThemes));
+    await this.remove('courses', [c]);
+  }
+
+  async saveThemes(list: CourseTheme[]): Promise<void> {
+    await this.put('courseThemes', list);
+  }
+
+  /** Deletes a theme with its videos and your notes on them. */
+  async deleteTheme(t: CourseTheme): Promise<void> {
+    const videos = this.data.videos.filter((v) => v.themeId === t.id && !v.deleted);
+    const ids = new Set(videos.map((v) => v.id));
+    await this.remove('courseNotes', this.data.courseNotes.filter((n) => ids.has(n.id) && !n.deleted));
+    await this.remove('videos', videos);
+    await this.remove('courseThemes', [t]);
+  }
+
+  async saveVideos(list: Video[]): Promise<void> {
+    await this.put('videos', list);
+  }
+
+  /** Deletes a video and your notes on it. */
+  async deleteVideo(v: Video): Promise<void> {
+    const note = this.courseNotes.get(v.id);
+    if (note) await this.remove('courseNotes', [note]);
+    await this.remove('videos', [v]);
+  }
+
+  async setVideoStatus(v: Video, status: VideoStatus): Promise<void> {
+    const current = this.videosById.get(v.id) ?? v;
+    if ((current.status ?? 'todo') === status) return;
+    await this.put('videos', [{ ...current, status }]);
+  }
+
+  /** Saves your typed note and/or handwriting on a course or one of its videos. */
+  async saveCourseNote(on: CourseNote['on'], target: { id: string; examId: string; courseId: string }, patch: Partial<Pick<CourseNote, 'text' | 'strokes' | 'height' | 'width'>>): Promise<void> {
+    const existing = this.courseNotes.get(target.id);
+    if (existing && Object.entries(patch).every(([k, v]) => existing[k as keyof CourseNote] === v)) return;
+    // Leaving an empty note box keeps nothing (More space on an empty page is kept: you asked for it).
+    if (!existing && Object.keys(patch).length === 1 && !patch.text?.trim()) return;
+    await this.put('courseNotes', [existing ? { ...existing, ...patch } : { id: target.id, examId: target.examId, courseId: target.courseId, on, createdAt: '', updatedAt: '', strokes: [], ...patch }]);
   }
 
   async saveProgress(p: Progress): Promise<void> {

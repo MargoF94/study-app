@@ -27,9 +27,10 @@ export async function changedFiles(local: Map<string, string>, remote: Map<strin
 
 export function commitMessage(path: string): string {
   if (path === MAIN_PATH) return 'Update exams and settings';
-  const m = path.match(/^exams\/[^/]+\/(questions|notes|progress|links|link-groups|calendar|files)\.json$/);
-  if (m) return `Update ${m[1].replace('-', ' ')}`;
+  const m = path.match(/^exams\/[^/]+\/(questions|notes|progress|links|link-groups|calendar|files|courses)\.json$/);
+  if (m) return m[1] === 'courses' ? 'Update video courses' : `Update ${m[1].replace('-', ' ')}`;
   if (/\/pdf-notes\//.test(path)) return 'Update PDF notes';
+  if (/\/course-notes\//.test(path)) return 'Update notes on videos';
   return 'Update handwriting';
 }
 

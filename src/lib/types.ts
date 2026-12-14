@@ -135,6 +135,53 @@ export interface LinkGroup extends BaseRecord {
   order: number;
 }
 
+/** A video course for an exam, e.g. a Udemy course or a YouTube playlist. Its videos are in themes. */
+export interface Course extends BaseRecord {
+  examId: string;
+  title: string;
+  /** The course's own page (optional): opened for videos that have no link of their own. */
+  url: string;
+  order: number;
+}
+
+/** A theme (section) of a course. Its videos join it with themeId. */
+export interface CourseTheme extends BaseRecord {
+  examId: string;
+  courseId: string;
+  title: string;
+  order: number;
+}
+
+/** Where you are with a video. Missing = not started. */
+export type VideoStatus = 'todo' | 'doing' | 'done' | 'again' | 'skip';
+
+/** One video of a course, in a theme. */
+export interface Video extends BaseRecord {
+  examId: string;
+  courseId: string;
+  themeId: string;
+  title: string;
+  /** Its page on YouTube, Udemy… (may be empty: the course's link is opened instead). */
+  url: string;
+  /** Position within its theme. */
+  order: number;
+  status?: VideoStatus;
+}
+
+/** Your notes on a course or one of its videos: typed and handwritten. id = the course's or video's id. */
+export interface CourseNote extends BaseRecord {
+  examId: string;
+  courseId: string;
+  /** What the notes are on: the course itself or one of its videos. */
+  on: 'course' | 'video';
+  text?: string;
+  strokes: Stroke[];
+  /** Height of the handwriting pad, in page units. */
+  height?: number;
+  /** Width of the handwriting pad, in page units. */
+  width?: number;
+}
+
 /** Width of a PDF page in page units: notes written on it are stored in these units. */
 export const PDF_PAGE_WIDTH = 800;
 
@@ -222,11 +269,15 @@ export interface Collections {
   linkGroups: LinkGroup[];
   plans: StudyPlan[];
   pdfNotes: PdfNote[];
+  courses: Course[];
+  courseThemes: CourseTheme[];
+  videos: Video[];
+  courseNotes: CourseNote[];
 }
 
 export type CollectionName = keyof Collections;
 
-export const COLLECTION_NAMES: CollectionName[] = ['exams', 'sets', 'questions', 'notes', 'marks', 'ink', 'progress', 'sessions', 'settings', 'links', 'files', 'linkGroups', 'plans', 'pdfNotes'];
+export const COLLECTION_NAMES: CollectionName[] = ['exams', 'sets', 'questions', 'notes', 'marks', 'ink', 'progress', 'sessions', 'settings', 'links', 'files', 'linkGroups', 'plans', 'pdfNotes', 'courses', 'courseThemes', 'videos', 'courseNotes'];
 
 /** Width of a question page in page units on phones (and before wide pages). Handwriting is stored in these units. */
 export const PAGE_WIDTH = 440;

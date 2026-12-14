@@ -17,13 +17,15 @@ class StudyDb extends Dexie {
     for (const name of COLLECTION_NAMES) schema[name] = 'id';
     // Each version lists the tables it had: what came later is left out of the earlier ones.
     const without = (...names: string[]) => Object.fromEntries(Object.entries(schema).filter(([k]) => !names.includes(k)));
-    this.version(1).stores(without('links', 'files', 'linkGroups', 'plans', 'pdfNotes'));
-    this.version(2).stores(without('files', 'linkGroups', 'plans', 'pdfNotes')); // + links
+    const courses = ['courses', 'courseThemes', 'videos', 'courseNotes'];
+    this.version(1).stores(without('links', 'files', 'linkGroups', 'plans', 'pdfNotes', ...courses));
+    this.version(2).stores(without('files', 'linkGroups', 'plans', 'pdfNotes', ...courses)); // + links
     // + attached files: their records sync like the rest; their bytes are kept in `blobs`.
-    this.version(3).stores({ ...without('linkGroups', 'plans', 'pdfNotes'), blobs: 'id' });
-    this.version(4).stores({ ...without('plans', 'pdfNotes'), blobs: 'id' }); // + link groups
-    this.version(5).stores({ ...without('pdfNotes'), blobs: 'id' }); // + study calendar
-    this.version(6).stores({ ...schema, blobs: 'id' }); // + notes on PDFs
+    this.version(3).stores({ ...without('linkGroups', 'plans', 'pdfNotes', ...courses), blobs: 'id' });
+    this.version(4).stores({ ...without('plans', 'pdfNotes', ...courses), blobs: 'id' }); // + link groups
+    this.version(5).stores({ ...without('pdfNotes', ...courses), blobs: 'id' }); // + study calendar
+    this.version(6).stores({ ...without(...courses), blobs: 'id' }); // + notes on PDFs
+    this.version(7).stores({ ...schema, blobs: 'id' }); // + video courses and notes on them
   }
 
   coll(name: CollectionName): Table<BaseRecord, string> {

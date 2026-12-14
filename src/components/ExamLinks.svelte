@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Every link in an exam: the exam's own (in groups you name, and the rest), and those on its
-  // questions. Tap a group's name to rename it; while renaming, it can also be moved or deleted.
+  // Every link in an exam: the exam's own (in groups you name, and the rest), those on its
+  // questions, and its video courses (course › themes › videos). Tap a group's name to rename
+  // it; while renaming, it can also be moved or deleted.
   import { tick } from 'svelte';
   import { GROUP_NAME_MAX, groupLinks } from '../lib/links';
   import { openQuestion } from '../lib/navigate';
@@ -8,17 +9,21 @@
   import { toasts } from '../lib/toast.svelte';
   import type { LinkGroup } from '../lib/types';
   import { newId, plural } from '../lib/util';
+  import CourseRow from './CourseRow.svelte';
   import Icon from './Icon.svelte';
   import LinkRow from './LinkRow.svelte';
 
   let { examId }: { examId: string } = $props();
 
-  let tab = $state<'all' | 'exam' | 'questions'>('all');
+  let tab = $state<'all' | 'exam' | 'questions' | 'videos'>('all');
 
   const all = $derived(store.linksOf(examId));
   const groups = $derived(store.linkGroupsOf(examId));
   const parts = $derived(groupLinks(all, groups));
   const examCount = $derived(all.filter((l) => !l.questionId).length);
+  const courses = $derived(store.coursesOf(examId));
+  const videoCount = $derived(courses.reduce((n, c) => n + store.videosOf(c.id).length, 0));
+  const hasLinks = $derived(all.length > 0 || groups.length > 0);
   const questionLinks = $derived(
     all
       .filter((l) => l.questionId && store.question(l.questionId))
@@ -41,7 +46,7 @@
     if (editing) await commit(); // finish the one being named first
     editing = g ? g.id : NEW;
     draft = g ? g.name : '';
-    if (tab === 'questions') tab = 'all';
+    if (tab === 'questions' || tab === 'videos') tab = 'all';
   }
 
   async function commit() {
@@ -156,17 +161,22 @@
     </span>
   </div>
 
-  {#if all.length === 0 && groups.length === 0 && editing !== NEW}
-    <p class="small muted pad m0">No links yet. Add web pages, Google Docs and Sheets or PDFs for the whole exam here, or for one question from its page. Sort the exam's links into groups with New group.</p>
-  {:else}
+  {#if hasLinks || courses.length || editing === NEW}
     <div class="pad">
       <div class="segs" role="group" aria-label="Show">
-        <button type="button" class:on={tab === 'all'} aria-pressed={tab === 'all'} onclick={() => (tab = 'all')}>All {examCount + questionLinks.length}</button>
-        <button type="button" class:on={tab === 'exam'} aria-pressed={tab === 'exam'} onclick={() => (tab = 'exam')}>Exam {examCount}</button>
-        <button type="button" class:on={tab === 'questions'} aria-pressed={tab === 'questions'} onclick={() => (tab = 'questions')}>Questions {questionLinks.length}</button>
+        <button type="button" class:on={tab === 'all'} aria-pressed={tab === 'all'} onclick={() => (tab = 'all')}>All <span class="cnt">{examCount + questionLinks.length + videoCount}</span></button>
+        <button type="button" class:on={tab === 'exam'} aria-pressed={tab === 'exam'} onclick={() => (tab = 'exam')}>Exam <span class="cnt">{examCount}</span></button>
+        <button type="button" class:on={tab === 'questions'} aria-pressed={tab === 'questions'} onclick={() => (tab = 'questions')}>Questions <span class="cnt">{questionLinks.length}</span></button>
+        <button type="button" class:on={tab === 'videos'} aria-pressed={tab === 'videos'} onclick={() => (tab = 'videos')}>Videos <span class="cnt">{videoCount}</span></button>
       </div>
     </div>
+  {/if}
 
+  {#if tab === 'videos'}
+    <!-- only the video courses, below -->
+  {:else if !hasLinks && editing !== NEW}
+    <p class="small muted pad m0">No links yet. Add web pages, Google Docs and Sheets or PDFs for the whole exam here, or for one question from its page. Sort the exam's links into groups with New group.</p>
+  {:else}
     {#if tab !== 'questions'}
       <h3 class="section">For the whole exam</h3>
       {#each parts.grouped as { group: g, links: members }, i (g.id)}
@@ -218,6 +228,18 @@
         <p class="small muted pad m0">None yet. Add them from a question's page.</p>
       {/each}
     {/if}
+  {/if}
+
+  {#if tab === 'all' || tab === 'videos'}
+    <div class="vhead">
+      <h3 class="section bare">Video courses</h3>
+      <a class="btn small" href="#/course/new?exam={examId}"><Icon name="plus" size={17} /> Add course</a>
+    </div>
+    {#each courses as c (c.id)}
+      <CourseRow course={c} />
+    {:else}
+      <p class="small muted pad m0">Add a Udemy course or YouTube videos, sorted into themes, to keep track of what you've watched and take notes on each video.</p>
+    {/each}
   {/if}
 </section>
 
@@ -366,9 +388,29 @@
     color: var(--text-2);
   }
 
+  .vhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px 4px 0;
+    border-top: 1px solid var(--surface-2);
+  }
+
+  .section.bare {
+    border-top: 0;
+    padding-top: 4px;
+  }
+
+  .cnt {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+
   .segs {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
     padding: 4px;
     border-radius: 10px;
@@ -376,13 +418,18 @@
   }
 
   .segs button {
-    min-height: 38px;
+    min-height: 42px;
     border: 0;
     border-radius: 7px;
     background: transparent;
     color: var(--text-2);
     font-weight: 600;
     font-size: 0.88rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.15;
   }
 
   .segs button.on {
