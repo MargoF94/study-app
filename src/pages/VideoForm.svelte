@@ -14,6 +14,7 @@
     parseVideoLines,
     placeVideo,
     statusOf,
+    udemyCourseNumber,
     videoSite,
     videoTitle,
     youtubeId,
@@ -71,7 +72,10 @@
     if (!url.trim()) return 'On YouTube: Share › Copy link. On Udemy: the lecture’s address. Leave it empty to open the course instead.';
     if (!site) return 'That isn’t a web address yet.';
     if (site.site === 'youtube') return youtubeId(cleaned) ? 'YouTube video: it plays in the app, next to your notes.' : 'YouTube: opens in a new tab.';
-    if (site.site === 'udemy') return 'Udemy: opens in a new tab (or the Udemy app).';
+    if (site.site === 'udemy')
+      return udemyCourseNumber(cleaned) || udemyCourseNumber(course?.url ?? '')
+        ? 'Udemy: opens in the Udemy app on iPad and iPhone, and in a new tab elsewhere.'
+        : 'Udemy: opens in a new tab. To open it in the Udemy app on iPad and iPhone, give the course its link from My learning (edit the course).';
     return `${site.host}: opens in a new tab.`;
   });
 

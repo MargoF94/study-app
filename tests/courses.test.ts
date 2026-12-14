@@ -11,12 +11,16 @@ import {
   progressText,
   splitLine,
   statusOf,
+  udemyAppLink,
+  udemyCourseNumber,
+  udemyLectureNumber,
   videoSite,
   videoTitle,
   youtubeEmbed,
   youtubeId,
   youtubeStart,
 } from '../src/lib/courses';
+import { isAppleMobile } from '../src/lib/util';
 import { emptyCollections, isDataPath, parseFile, toFiles } from '../src/lib/merge';
 import { commitMessage } from '../src/lib/sync.svelte';
 import type { CourseTheme, Video, VideoStatus } from '../src/lib/types';
@@ -72,6 +76,40 @@ test('sites: YouTube, Udemy (also Udemy Business), anything else', () => {
   expect(courseSite({ url: '' }, [{ url: '' }, { url: 'https://youtu.be/dQw4w9WgXcQ' }])).toBe('youtube');
   expect(courseSite({ url: 'https://www.udemy.com/course/x/' }, [{ url: 'https://youtu.be/dQw4w9WgXcQ' }])).toBe('udemy');
   expect(courseSite({ url: '' }, [])).toBe('web');
+});
+
+test('Udemy app links: the course number from its My learning link, with the lecture when known', () => {
+  const myLearning = 'https://www.udemy.com/course-dashboard-redirect/?course_id=3142166';
+  expect(udemyCourseNumber(myLearning)).toBe('3142166');
+  expect(udemyCourseNumber('https://acme.udemy.com/course-dashboard-redirect/?course_id=42')).toBe('42');
+  expect(udemyCourseNumber('https://www.udemy.com/course/x/learn/null?%24deeplink_path=udemy%3A%2F%2Fdiscover%3FcourseId%3D4826478')).toBe('4826478');
+  // An ordinary course address doesn't have it; other sites don't count.
+  expect(udemyCourseNumber('https://www.udemy.com/course/salesforce-mc-next/')).toBeNull();
+  expect(udemyCourseNumber('https://lms.example.com/view?course_id=12')).toBeNull();
+  expect(udemyCourseNumber('')).toBeNull();
+
+  const lecture = 'https://www.udemy.com/course/salesforce-mc-next/learn/lecture/36912345#overview';
+  expect(udemyLectureNumber(lecture)).toBe('36912345');
+  expect(udemyLectureNumber('https://example.com/lecture/5')).toBeNull();
+  expect(udemyAppLink(lecture, myLearning)).toBe('udemy://discover?courseId=3142166&lectureId=36912345');
+  // A video without a link of its own opens the course.
+  expect(udemyAppLink(myLearning, myLearning)).toBe('udemy://discover?courseId=3142166');
+  expect(udemyAppLink(myLearning)).toBe('udemy://discover?courseId=3142166');
+  // Without Udemy's number for the course, the web page opens instead.
+  expect(udemyAppLink(lecture, 'https://www.udemy.com/course/salesforce-mc-next/')).toBeNull();
+  expect(udemyAppLink(lecture)).toBeNull();
+  expect(udemyAppLink('https://youtu.be/dQw4w9WgXcQ', myLearning)).toBeNull();
+  expect(udemyAppLink('', myLearning)).toBeNull();
+});
+
+test('iPhones and iPads, also iPads that say they are Macs', () => {
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+  expect(isAppleMobile(mac, 5)).toBe(true); // an iPad
+  expect(isAppleMobile(mac, 0)).toBe(false); // a Mac
+  expect(isAppleMobile('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', 5)).toBe(true);
+  expect(isAppleMobile('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', 5)).toBe(true);
+  expect(isAppleMobile('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 10)).toBe(false);
+  expect(isAppleMobile('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36', 5)).toBe(false);
 });
 
 test('titles fall back to something from the address', () => {

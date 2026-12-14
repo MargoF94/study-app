@@ -9,16 +9,29 @@
   import SiteBadge from '../components/SiteBadge.svelte';
   import TopBar from '../components/TopBar.svelte';
   import VideoRow from '../components/VideoRow.svelte';
-  import { THEME_TITLE_MAX, courseOutline, courseProgress, courseSite, nextVideo, progressText, statusOf, videoTitle } from '../lib/courses';
+  import {
+    THEME_TITLE_MAX,
+    courseOutline,
+    courseProgress,
+    courseSite,
+    nextVideo,
+    progressText,
+    statusOf,
+    udemyAppLink,
+    udemyCourseNumber,
+    videoSite,
+    videoTitle,
+  } from '../lib/courses';
   import { isWebUrl } from '../lib/links';
   import { router } from '../lib/router.svelte';
   import { store } from '../lib/store.svelte';
   import { toasts } from '../lib/toast.svelte';
   import type { CourseTheme } from '../lib/types';
   import { ui } from '../lib/ui.svelte';
-  import { loadPref, newId, plural, savePref } from '../lib/util';
+  import { isAppleMobile, loadPref, newId, plural, savePref } from '../lib/util';
 
   let { id }: { id: string } = $props();
+  const apple = isAppleMobile();
 
   const course = $derived(store.coursesById.get(id));
   const exam = $derived(course ? store.exam(course.examId) : undefined);
@@ -28,6 +41,10 @@
   const p = $derived(courseProgress(videos));
   const next = $derived(nextVideo(videos));
   const tab = $derived(router.route.query.get('tab') === 'notes' ? 'notes' : 'videos');
+  const site = $derived(course ? courseSite(course, videos) : 'web');
+  /** On iPhone and iPad, Udemy courses open in the Udemy app once the course has its link from My learning. */
+  const appUrl = $derived(apple && course ? udemyAppLink(course.url) : null);
+  const appHint = $derived(apple && !!course && site === 'udemy' && !udemyCourseNumber(course.url));
 
   // Undo starts afresh here.
   ui.clearHistory();
@@ -189,11 +206,19 @@
 
   <div class="page-body stack">
     <div class="chead">
-      <SiteBadge site={courseSite(course, videos)} size={46} />
+      <SiteBadge {site} size={46} />
       <div class="ctext">
         <h1 class="m0">{course.title}</h1>
-        {#if isWebUrl(course.url)}
+        {#if appUrl}
+          <span class="opens">
+            <a class="small" href={appUrl}>Open in the Udemy app <Icon name="external" size={14} /></a>
+            <a class="small" href={course.url} target="_blank" rel="noopener noreferrer">or on {videoSite(course.url).host}</a>
+          </span>
+        {:else if isWebUrl(course.url)}
           <a class="small" href={course.url} target="_blank" rel="noopener noreferrer">Open the course <Icon name="external" size={14} /></a>
+        {/if}
+        {#if appHint}
+          <span class="small muted">To open its videos in the Udemy app, <a href="#/course/{id}/edit">add its link from My learning</a>.</span>
         {/if}
       </div>
     </div>
@@ -278,7 +303,7 @@
           <p class="small muted pad m0">No themes yet. Tap New theme to add the first, e.g. “Section 1: Introduction”.</p>
         {/if}
       </section>
-      <p class="small muted m0">Tap a video's status to change it, its title for its page and your notes on it, or <span class="ico"><Icon name="external" size={13} /></span> to watch it on YouTube or Udemy.</p>
+      <p class="small muted m0">Tap a video's status to change it, its title for its page and your notes on it, or <span class="ico"><Icon name="external" size={13} /></span> to watch it {appUrl ? 'in the Udemy app' : site === 'youtube' ? 'on YouTube' : site === 'udemy' ? 'on Udemy' : 'on its website'}.</p>
     {/if}
   </div>
 {/if}
@@ -308,7 +333,14 @@
     overflow-wrap: anywhere;
   }
 
-  .ctext a {
+  .opens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+
+  .ctext > a,
+  .opens a {
     display: inline-flex;
     align-items: center;
     gap: 4px;

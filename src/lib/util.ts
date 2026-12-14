@@ -33,6 +33,14 @@ export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: numb
   };
 }
 
+/** An iPhone or iPad. (iPadOS Safari says it's a Mac, but Macs don't have touch screens.) */
+export function isAppleMobile(
+  ua = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+  touchPoints = typeof navigator === 'undefined' ? 0 : (navigator.maxTouchPoints ?? 0),
+): boolean {
+  return /\b(iPhone|iPad|iPod)\b/.test(ua) || (/\bMacintosh\b/.test(ua) && touchPoints > 1);
+}
+
 export function plural(n: number, one: string, many = one + 's'): string {
   return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 }

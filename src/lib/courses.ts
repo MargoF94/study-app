@@ -75,6 +75,41 @@ export function courseTitleFromUrl(url: string): string {
   return words ? (words[0].toUpperCase() + words.slice(1)).slice(0, COURSE_TITLE_MAX) : '';
 }
 
+/**
+ * Udemy's number for a course, from a Udemy link that has it: the course's link in My learning on
+ * udemy.com (…/course-dashboard-redirect/?course_id=1234567), or one of Udemy's app links
+ * (…courseId=1234567). An ordinary course address (udemy.com/course/<name>/) doesn't have it.
+ */
+export function udemyCourseNumber(url: string): string | null {
+  if (videoSite(url).site !== 'udemy') return null;
+  let s = url;
+  try {
+    s = decodeURIComponent(url);
+  } catch {
+    /* keep it as it is */
+  }
+  return s.match(/[?&]course_?id=(\d+)/i)?.[1] ?? null;
+}
+
+/** A Udemy lecture's number, from its address (udemy.com/course/<name>/learn/lecture/1234567). */
+export function udemyLectureNumber(url: string): string | null {
+  return videoSite(url).site === 'udemy' ? (url.match(/\/lecture\/(\d+)/)?.[1] ?? null) : null;
+}
+
+/**
+ * The Udemy app's own link to a course (the kind udemy.com itself uses: Udemy's web addresses
+ * open the browser, not the app), with the lecture's number when there is one. `url` is the
+ * Udemy link being opened: a video's, or the course's. Udemy's number for the course comes
+ * from it or from the course's link. Null when the number isn't known.
+ */
+export function udemyAppLink(url: string, courseUrl = ''): string | null {
+  if (videoSite(url).site !== 'udemy') return null;
+  const course = udemyCourseNumber(url) ?? udemyCourseNumber(courseUrl);
+  if (!course) return null;
+  const lecture = udemyLectureNumber(url);
+  return `udemy://discover?courseId=${course}${lecture ? `&lectureId=${lecture}` : ''}`;
+}
+
 /** The 11-character id of a YouTube video, from any of its addresses. */
 export function youtubeId(url: string): string | null {
   let u: URL;
@@ -125,7 +160,7 @@ export function videoTitle(v: { title: string; url: string }): string {
   const { site } = videoSite(v.url);
   if (site === 'youtube') return 'YouTube video';
   if (site === 'udemy') {
-    const lecture = v.url.match(/\/lecture\/(\d+)/)?.[1];
+    const lecture = udemyLectureNumber(v.url);
     return lecture ? `Udemy lecture ${lecture}` : 'Udemy video';
   }
   return v.url ? linkTitle({ title: '', url: v.url }) : 'Untitled video';

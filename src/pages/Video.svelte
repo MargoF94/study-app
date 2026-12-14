@@ -1,20 +1,23 @@
 <script lang="ts">
   // One video of a course: watch it (YouTube plays here; Udemy and other sites open in a new
-  // tab), say where you are with it, and take notes on it: typed, and by hand (Write).
+  // tab, and on iPhone and iPad Udemy opens in the Udemy app once the course has its link from
+  // My learning), say where you are with it, and take notes on it: typed, and by hand (Write).
   // Watching a video you haven't started marks it In progress.
   import Icon from '../components/Icon.svelte';
   import InkToolbar from '../components/InkToolbar.svelte';
   import NotesBox from '../components/NotesBox.svelte';
   import TopBar from '../components/TopBar.svelte';
   import YouTubePlayer from '../components/YouTubePlayer.svelte';
-  import { VIDEO_STATUSES, courseOutline, statusOf, videoSite, videoTitle, youtubeEmbed } from '../lib/courses';
+  import { VIDEO_STATUSES, courseOutline, statusOf, udemyAppLink, videoSite, videoTitle, youtubeEmbed } from '../lib/courses';
   import { isWebUrl } from '../lib/links';
   import { router } from '../lib/router.svelte';
   import { store } from '../lib/store.svelte';
   import type { VideoStatus } from '../lib/types';
   import { ui } from '../lib/ui.svelte';
+  import { isAppleMobile } from '../lib/util';
 
   let { id }: { id: string } = $props();
+  const apple = isAppleMobile();
 
   const video = $derived(store.videosById.get(id));
   const course = $derived(video ? store.coursesById.get(video.courseId) : undefined);
@@ -31,7 +34,9 @@
   // A video without a link of its own opens the course.
   const ownLink = $derived(!!video && isWebUrl(video.url));
   const openUrl = $derived(ownLink ? video!.url : course && isWebUrl(course.url) ? course.url : '');
-  const site = $derived(videoSite(openUrl).label);
+  const site = $derived(videoSite(openUrl));
+  /** On iPhone and iPad, a Udemy video opens in the Udemy app when Udemy's number for the course is known. */
+  const appUrl = $derived(apple && course ? udemyAppLink(openUrl, course.url) : null);
 
   // Undo starts afresh here.
   ui.clearHistory();
@@ -81,11 +86,22 @@
       <YouTubePlayer url={video.url} {title} onplay={started} />
     {/if}
 
-    {#if openUrl}
+    {#if appUrl}
+      <div class="watchapp">
+        <a class="btn watch primary" href={appUrl} onclick={started}>
+          <Icon name="external" size={18} />
+          {ownLink ? 'Watch in the Udemy app' : 'Open the course in the Udemy app'}
+        </a>
+        <a class="small" href={openUrl} target="_blank" rel="noopener noreferrer" onclick={started}>Or on {site.host}</a>
+      </div>
+    {:else if openUrl}
       <a class="btn watch" class:primary={!embed} href={openUrl} target="_blank" rel="noopener noreferrer" onclick={started}>
         <Icon name="external" size={18} />
-        {embed ? 'Open in YouTube' : ownLink ? `Watch on ${site || 'the website'}` : `Open the course on ${site || 'its website'}`}
+        {embed ? 'Open in YouTube' : ownLink ? `Watch on ${site.label || 'the website'}` : `Open the course on ${site.label || 'its website'}`}
       </a>
+      {#if apple && site.site === 'udemy'}
+        <p class="small muted m0">To watch it in the Udemy app instead, <a href="#/course/{course.id}/edit">add the course’s link from My learning</a>.</p>
+      {/if}
     {:else}
       <p class="small muted m0">This video has no link. Add one with <span class="ico"><Icon name="edit" size={14} /></span> Edit.</p>
     {/if}
@@ -139,6 +155,13 @@
 
   .crumb {
     overflow-wrap: anywhere;
+  }
+
+  .watchapp {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
   }
 
   .watch {

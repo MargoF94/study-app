@@ -3,7 +3,7 @@
   import { untrack } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import TopBar from '../components/TopBar.svelte';
-  import { COURSE_TITLE_MAX, THEME_TITLE_MAX, courseTitleFromUrl, parseLines, videoSite } from '../lib/courses';
+  import { COURSE_TITLE_MAX, THEME_TITLE_MAX, courseTitleFromUrl, parseLines, udemyCourseNumber, videoSite } from '../lib/courses';
   import { cleanUrl, isWebUrl } from '../lib/links';
   import { router } from '../lib/router.svelte';
   import { store } from '../lib/store.svelte';
@@ -126,6 +126,15 @@
         <button type="button" class="btn" onclick={paste}>Paste</button>
       </span>
       <span class="small muted">{site && site.site !== 'web' ? `${site.label} course. ` : ''}Videos without a link of their own open it.</span>
+      {#if site?.site === 'udemy'}
+        {#if udemyCourseNumber(cleaned)}
+          <span class="small inapp"><Icon name="check" size={15} /> Opens in the Udemy app on iPad and iPhone.</span>
+        {:else}
+          <span class="small apptip">
+            <strong>To open it in the Udemy app</strong> on iPad and iPhone, use the course’s link from <strong>My learning</strong> on udemy.com instead: press and hold the course there and choose Copy Link (on a computer, right-click it and copy the link), then paste it here. That link has the number the Udemy app needs.
+          </span>
+        {/if}
+      {/if}
     </label>
 
     <label class="field">
@@ -157,5 +166,21 @@
 
   .save {
     border-radius: 999px;
+  }
+
+  .inapp {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--ok);
+    font-weight: 600;
+  }
+
+  .apptip {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--text-2);
+    line-height: 1.45;
   }
 </style>

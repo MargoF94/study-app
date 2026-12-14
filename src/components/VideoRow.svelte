@@ -1,20 +1,24 @@
 <script lang="ts">
   // One video of a course: its status (tap to change it), its title (opens its page, with your
-  // notes) and a button to watch it on YouTube, Udemy… Opening a video you haven't started
-  // marks it In progress.
-  import { statusOf, videoSite, videoTitle } from '../lib/courses';
+  // notes) and a button to watch it on YouTube, Udemy… (on iPhone and iPad, Udemy videos open in
+  // the Udemy app once the course has its link from My learning). Opening a video you haven't
+  // started marks it In progress.
+  import { statusOf, udemyAppLink, videoSite, videoTitle } from '../lib/courses';
   import { isWebUrl } from '../lib/links';
   import { store } from '../lib/store.svelte';
   import type { Video } from '../lib/types';
+  import { isAppleMobile } from '../lib/util';
   import Icon from './Icon.svelte';
   import StatusPick from './StatusPick.svelte';
 
   let { video, courseUrl = '' }: { video: Video; courseUrl?: string } = $props();
+  const apple = isAppleMobile();
 
   const title = $derived(videoTitle(video));
   // A video without a link of its own opens the course.
   const openUrl = $derived(isWebUrl(video.url) ? video.url : isWebUrl(courseUrl) ? courseUrl : '');
-  const site = $derived(videoSite(openUrl).label || 'the website');
+  const appUrl = $derived(apple ? udemyAppLink(openUrl, courseUrl) : null);
+  const where = $derived(appUrl ? 'in the Udemy app' : `on ${videoSite(openUrl).label || 'the website'}`);
   const notes = $derived(store.hasCourseNote(video.id));
 
   function opened() {
@@ -29,7 +33,7 @@
     {#if notes}<span class="vnote"><Icon name="note" size={14} /> Notes</span>{/if}
   </a>
   {#if openUrl}
-    <a class="btn ghost icon ext" href={openUrl} target="_blank" rel="noopener noreferrer" onclick={opened} aria-label="Watch {title} on {site}" title="Watch on {site}"><Icon name="external" size={18} /></a>
+    <a class="btn ghost icon ext" href={appUrl ?? openUrl} target={appUrl ? undefined : '_blank'} rel={appUrl ? undefined : 'noopener noreferrer'} onclick={opened} aria-label="Watch {title} {where}" title="Watch {where}"><Icon name="external" size={18} /></a>
   {/if}
 </div>
 
