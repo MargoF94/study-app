@@ -1,29 +1,36 @@
 <script lang="ts">
-  // Your notes on a course or one of its videos: a typed note, and handwriting (Write: Apple
-  // Pencil pen and highlighter). Both are saved with your data and sync to your other devices.
-  // `compact`: the handwriting page only shows once there's handwriting or you're writing.
+  // Notes on an exam, a course or a video: typed (Markdown) and handwritten (Write: Apple Pencil
+  // pen and highlighter). Both are saved with your data and sync to your other devices.
   import { untrack } from 'svelte';
-  import { autosize } from '../lib/autosize';
   import { store } from '../lib/store.svelte';
-  import { MEMO_WIDTH, type CourseNote } from '../lib/types';
+  import { MEMO_WIDTH, type Stroke } from '../lib/types';
   import { ui } from '../lib/ui.svelte';
   import { debounce } from '../lib/util';
-  import Icon from './Icon.svelte';
   import InkPad from './InkPad.svelte';
+  import MarkdownNote from './MarkdownNote.svelte';
+
+  interface Saved {
+    text?: string;
+    strokes: Stroke[];
+    height?: number;
+    width?: number;
+  }
 
   let {
-    on,
-    target,
-    compact = false,
+    id,
+    note,
+    what,
+    save,
   }: {
-    on: CourseNote['on'];
-    target: { id: string; examId: string; courseId: string };
-    compact?: boolean;
+    /** The exam's, course's or video's id. */
+    id: string;
+    note: Saved | undefined;
+    /** "this exam", "this course", "this video". */
+    what: string;
+    save: (patch: Partial<Saved>) => void;
   } = $props();
 
-  const note = $derived(store.courseNotes.get(target.id));
   const strokes = $derived(note?.strokes ?? []);
-  const what = $derived(on === 'course' ? 'this course' : 'this video');
 
   let text = $state(untrack(() => note?.text ?? ''));
   let focused = false;
@@ -36,39 +43,29 @@
     });
   });
 
-  const save = (t: string) => void store.saveCourseNote(on, target, { text: t });
-  const saveSoon = debounce(save, 600);
+  const saveText = (t: string) => save({ text: t });
+  const saveSoon = debounce(saveText, 600);
+  const saveNow = (t: string) => {
+    saveSoon.flush();
+    saveText(t);
+  };
 </script>
 
 <div class="notesbox">
-  <textarea
-    class="tnote"
-    rows="3"
+  <MarkdownNote
     bind:value={text}
-    use:autosize={[target.id, ui.textScale, store.settings.font]}
+    label="Your typed notes on {what}"
     placeholder="Type your notes on {what}"
-    aria-label="Your typed notes on {what}"
+    deps={[id, ui.textScale, store.settings.font]}
     onfocus={() => (focused = true)}
-    oninput={() => saveSoon(text)}
-    onblur={() => {
+    oninput={saveSoon}
+    onblur={(t) => {
       focused = false;
-      save(text);
+      saveNow(t);
     }}
-  ></textarea>
-  {#if !compact || strokes.length || ui.writing}
-    <InkPad
-      {strokes}
-      padWidth={note?.width ?? MEMO_WIDTH}
-      height={note?.height}
-      label="Your handwritten notes on {what}"
-      what="handwritten notes"
-      onsave={(patch) => void store.saveCourseNote(on, target, patch)}
-    />
-  {:else}
-    <div>
-      <button type="button" class="btn small" onclick={() => (ui.writing = true)}><Icon name="pen" size={16} /> Write by hand</button>
-    </div>
-  {/if}
+    onchange={saveNow}
+  />
+  <InkPad {strokes} padWidth={note?.width ?? MEMO_WIDTH} height={note?.height} label="Your handwritten notes on {what}" what="handwritten notes" onsave={save} />
 </div>
 
 <style>
@@ -76,12 +73,5 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-  }
-
-  .tnote {
-    min-height: 0;
-    font-family: var(--read-body);
-    font-size: calc(1rem * var(--read-scale));
-    line-height: 1.5;
   }
 </style>

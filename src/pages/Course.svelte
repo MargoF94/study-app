@@ -232,7 +232,12 @@
 
     {#if tab === 'notes'}
       <section class="card">
-        <NotesBox on="course" target={{ id: course.id, examId: course.examId, courseId: course.id }} />
+        <NotesBox
+          id={course.id}
+          note={store.courseNotes.get(course.id)}
+          what="this course"
+          save={(patch) => void store.saveCourseNote('course', { id: course.id, examId: course.examId, courseId: course.id }, patch)}
+        />
       </section>
       <p class="small muted m0">Notes on one video are on its page: tap the video's title.</p>
     {:else}

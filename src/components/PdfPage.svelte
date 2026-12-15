@@ -3,7 +3,6 @@
   // with your handwriting over it (in page units, so it stays put on every screen) and an
   // optional typed note under it.
   import { untrack } from 'svelte';
-  import { autosize } from '../lib/autosize';
   import type { PDFDocumentProxy } from '../lib/pdf';
   import { store } from '../lib/store.svelte';
   import { PDF_PAGE_WIDTH, type Attachment, type Stroke } from '../lib/types';
@@ -11,6 +10,7 @@
   import { debounce } from '../lib/util';
   import Icon from './Icon.svelte';
   import InkLayer from './InkLayer.svelte';
+  import MarkdownNote from './MarkdownNote.svelte';
 
   let { doc, page, aspect, file }: { doc: PDFDocumentProxy; page: number; aspect: number; file: Attachment } = $props();
 
@@ -90,11 +90,12 @@
   let text = $state(untrack(() => note?.text ?? ''));
   let editing = $state(false);
   const showNote = $derived(editing || !!text.trim());
-  const saveSoon = debounce((t: string) => void store.savePdfNote(file, page, { text: t }), 600);
-
-  function focusNote(el: HTMLTextAreaElement) {
-    if (editing && !text) el.focus();
-  }
+  const saveText = (t: string) => void store.savePdfNote(file, page, { text: t });
+  const saveSoon = debounce(saveText, 600);
+  const saveNow = (t: string) => {
+    saveSoon.flush();
+    saveText(t);
+  };
 </script>
 
 <div class="pdfpage" bind:this={box} data-page={page}>
@@ -112,20 +113,20 @@
     {/if}
   </div>
   {#if showNote}
-    <textarea
-      class="pnote"
-      rows="2"
+    <MarkdownNote
       bind:value={text}
-      use:autosize={null}
-      use:focusNote
+      label="Your note on page {page}"
       placeholder="Your note on page {page}"
-      aria-label="Your note on page {page}"
-      oninput={() => saveSoon(text)}
-      onblur={() => {
+      rows={2}
+      sticky
+      focus={editing && !text}
+      oninput={saveSoon}
+      onblur={(t) => {
         editing = false;
-        void store.savePdfNote(file, page, { text });
+        saveNow(t);
       }}
-    ></textarea>
+      onchange={saveNow}
+    />
   {/if}
 </div>
 
@@ -181,12 +182,5 @@
     font-size: 0.8rem;
     font-weight: 600;
     color: var(--text-2);
-  }
-
-  .pnote {
-    min-height: 0;
-    font-family: var(--read-body);
-    background: color-mix(in srgb, #f2c14e 14%, var(--surface));
-    border-color: color-mix(in srgb, #f2c14e 55%, var(--border));
   }
 </style>

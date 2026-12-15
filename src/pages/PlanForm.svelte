@@ -175,6 +175,7 @@
     <label class="field">
       <span>Note (optional)</span>
       <textarea rows="2" bind:value={note} use:autosize={null} placeholder="e.g. Start with the flagged questions"></textarea>
+      <span class="small muted">Markdown works here: **bold**, *italic*, [a link](https://…).</span>
     </label>
 
     {#if error}<p class="error" role="alert">{error}</p>{/if}

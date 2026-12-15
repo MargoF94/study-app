@@ -4,7 +4,7 @@ import * as db from './db';
 import { questionOrder, type ImportRecords } from './import/plan';
 import { emptyCollections, mergeCollections } from './merge';
 import { COLLECTION_NAMES } from './types';
-import type { Attachment, BaseRecord, CollectionName, Collections, Course, CourseNote, CourseTheme, Exam, Ink, Link, LinkGroup, PdfNote, StudyPlan, Marks, Note, Progress, Question, QuestionSet, Session, Settings, Video, VideoStatus } from './types';
+import type { Attachment, BaseRecord, CollectionName, Collections, Course, CourseNote, CourseTheme, Exam, ExamNote, Ink, Link, LinkGroup, PdfNote, StudyPlan, Marks, Note, Progress, Question, QuestionSet, Session, Settings, Video, VideoStatus } from './types';
 import { collator, nowIso } from './util';
 
 type Listener = () => void;
@@ -84,6 +84,8 @@ class Store {
   videosById = $derived(byId(this.data.videos));
   /** Your notes on courses and videos, by the course's or video's id. */
   courseNotes = $derived(byId(this.data.courseNotes));
+  /** Your notes on each exam, by the exam's id. */
+  examNotes = $derived(byId(this.data.examNotes));
   settings = $derived<Settings>(this.data.settings.find((s) => s.id === 'settings' && !s.deleted) ?? DEFAULT_SETTINGS);
 
   #listeners = new Set<Listener>();
@@ -239,6 +241,12 @@ class Store {
     return this.videosByCourse.get(courseId) ?? [];
   }
 
+  /** Whether there are notes (typed or handwritten) on a whole exam. */
+  hasExamNote(examId: string): boolean {
+    const n = this.examNotes.get(examId);
+    return !!n && (n.strokes.length > 0 || !!n.text?.trim());
+  }
+
   /** Whether there are notes (typed or handwritten) on a course or video. */
   hasCourseNote(id: string): boolean {
     const n = this.courseNotes.get(id);
@@ -268,6 +276,7 @@ class Store {
     await this.remove('videos', mine(this.data.videos));
     await this.remove('courseThemes', mine(this.data.courseThemes));
     await this.remove('courses', mine(this.data.courses));
+    await this.remove('examNotes', mine(this.data.examNotes));
     await this.deleteAttachments(mine(this.data.files));
     const session = this.sessions.get(e.id);
     if (session) await this.remove('sessions', [session]);
@@ -425,6 +434,15 @@ class Store {
     // Leaving an empty note box keeps nothing (More space on an empty page is kept: you asked for it).
     if (!existing && Object.keys(patch).length === 1 && !patch.text?.trim()) return;
     await this.put('courseNotes', [existing ? { ...existing, ...patch } : { id: target.id, examId: target.examId, courseId: target.courseId, on, createdAt: '', updatedAt: '', strokes: [], ...patch }]);
+  }
+
+  /** Saves your typed note and/or handwriting on a whole exam. */
+  async saveExamNote(examId: string, patch: Partial<Pick<ExamNote, 'text' | 'strokes' | 'height' | 'width'>>): Promise<void> {
+    const existing = this.examNotes.get(examId);
+    if (existing && Object.entries(patch).every(([k, v]) => existing[k as keyof ExamNote] === v)) return;
+    // Leaving an empty note box keeps nothing (More space on an empty page is kept: you asked for it).
+    if (!existing && Object.keys(patch).length === 1 && 'text' in patch && !patch.text?.trim()) return;
+    await this.put('examNotes', [existing ? { ...existing, ...patch } : { id: examId, examId, createdAt: '', updatedAt: '', strokes: [], ...patch }]);
   }
 
   async saveProgress(p: Progress): Promise<void> {

@@ -194,6 +194,138 @@ img {
   color: var(--text-2);
 }
 
+/* Notes in Markdown, shown formatted (lib/markdown.ts). */
+.md {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.md > :first-child {
+  margin-top: 0;
+}
+
+.md > :last-child {
+  margin-bottom: 0;
+}
+
+.md p,
+.md ul,
+.md ol,
+.md blockquote,
+.md pre,
+.md table {
+  margin: 0 0 0.6em;
+}
+
+.md h1,
+.md h2,
+.md h3,
+.md h4,
+.md h5,
+.md h6 {
+  margin: 0.9em 0 0.35em;
+  font-family: inherit;
+  line-height: 1.25;
+}
+
+.md h1 {
+  font-size: 1.3em;
+}
+
+.md h2 {
+  font-size: 1.15em;
+}
+
+.md h3 {
+  font-size: 1.05em;
+}
+
+.md h4,
+.md h5,
+.md h6 {
+  font-size: 1em;
+}
+
+.md ul,
+.md ol {
+  padding-left: 1.5em;
+}
+
+.md li + li,
+.md li > ul,
+.md li > ol {
+  margin-top: 0.15em;
+}
+
+.md li > ul,
+.md li > ol {
+  margin-bottom: 0;
+}
+
+.md li.task-item {
+  list-style: none;
+}
+
+.md input.task {
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0 0.45em 0 -1.5em;
+  vertical-align: -0.15em;
+  cursor: pointer;
+}
+
+.md blockquote {
+  padding-left: 0.8em;
+  border-left: 3px solid var(--border);
+  color: var(--text-2);
+}
+
+.md code {
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: var(--surface-2);
+  font-family: 'Roboto Mono Variable', ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.md pre {
+  padding: 0.6em 0.8em;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow-x: auto;
+}
+
+.md pre code {
+  padding: 0;
+  background: none;
+}
+
+/* Wide tables scroll sideways instead of widening the page. */
+.md table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.md th,
+.md td {
+  padding: 0.3em 0.6em;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.md th {
+  background: var(--surface-2);
+}
+
+.md hr {
+  margin: 0.9em 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
 .small {
   font-size: 0.875rem;
 }

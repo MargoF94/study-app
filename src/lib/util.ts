@@ -27,10 +27,20 @@ export const collator = new Intl.Collator(['en', 'ja'], { sensitivity: 'base', n
 
 export function debounce<A extends unknown[]>(fn: (...args: A) => void, ms: number) {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  return (...args: A) => {
+  let waiting: A | undefined;
+  const run = (...args: A) => {
     clearTimeout(timer);
-    timer = setTimeout(() => fn(...args), ms);
+    waiting = args;
+    timer = setTimeout(run.flush, ms);
   };
+  /** Makes a waiting call now, so it can't land after something newer that is saved straight away. */
+  run.flush = () => {
+    clearTimeout(timer);
+    const args = waiting;
+    waiting = undefined;
+    if (args) fn(...args);
+  };
+  return run;
 }
 
 /** An iPhone or iPad. (iPadOS Safari says it's a Mac, but Macs don't have touch screens.) */

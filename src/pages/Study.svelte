@@ -4,6 +4,7 @@
   import Icon from '../components/Icon.svelte';
   import InkToolbar from '../components/InkToolbar.svelte';
   import Linkified from '../components/Linkified.svelte';
+  import MarkdownNote from '../components/MarkdownNote.svelte';
   import MarkedText from '../components/MarkedText.svelte';
   import MemoPad from '../components/MemoPad.svelte';
   import QuestionFiles from '../components/QuestionFiles.svelte';
@@ -12,7 +13,6 @@
   import LinkRow from '../components/LinkRow.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { ORIGINAL_STYLE, fontOption, sameStyle, styleForInk, type TextStyle } from '../lib/appearance';
-  import { autosize } from '../lib/autosize';
   import { layoutFor } from '../lib/layout';
   import { router } from '../lib/router.svelte';
   import { store } from '../lib/store.svelte';
@@ -98,6 +98,7 @@
   }
 
   function saveNoteNow(q: Question | undefined = question) {
+    saveNoteSoon.flush();
     if (q) void store.saveNote(q, noteText);
   }
   const saveNoteSoon = debounce((q: Question, text: string) => void store.saveNote(q, text), 800);
@@ -261,17 +262,18 @@
       {#if ui.notes}
         <section class="notes">
           <h2>Your notes</h2>
-          <label class="field">
+          <div class="field">
             <span>Note</span>
-            <textarea
-              rows="3"
+            <MarkdownNote
               bind:value={noteText}
-              use:autosize={[question.id, ui.textScale, store.settings.font]}
+              label="Your note on this question"
+              placeholder="Type a note for this question"
+              deps={[question.id, ui.textScale, store.settings.font]}
               oninput={() => saveNoteSoon(question, noteText)}
               onblur={() => saveNoteNow()}
-              placeholder="Type a note for this question"
-            ></textarea>
-          </label>
+              onchange={() => saveNoteNow()}
+            />
+          </div>
           <div class="field">
             <span>Memo (handwritten)</span>
             <MemoPad {question} />
@@ -408,8 +410,7 @@
   }
 
   /* Reading text follows Settings → Reading. */
-  .explain p,
-  .notes textarea {
+  .explain p {
     font-family: var(--read-body);
     font-size: calc(1rem * var(--read-scale));
   }
@@ -546,10 +547,6 @@
 
   .notes h2 {
     margin: 0;
-  }
-
-  .notes textarea {
-    min-height: 4.5em;
   }
 
   .bottom {

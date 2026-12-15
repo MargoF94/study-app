@@ -4,6 +4,7 @@
   import ExamDate from '../components/ExamDate.svelte';
   import ExamDocs from '../components/ExamDocs.svelte';
   import ExamLinks from '../components/ExamLinks.svelte';
+  import ExamNotesCard from '../components/ExamNotesCard.svelte';
   import ExamPlans from '../components/ExamPlans.svelte';
   import TopBar from '../components/TopBar.svelte';
   import { questionsCsv } from '../lib/export';
@@ -211,6 +212,8 @@
         <button type="button" class="btn soon" disabled>Exam mode (timed, scored): coming later</button>
       </section>
     {/if}
+
+    <ExamNotesCard {examId} />
 
     <ExamPlans {examId} />
 

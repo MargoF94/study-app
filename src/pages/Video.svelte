@@ -119,7 +119,12 @@
 
     <section class="card stack notes">
       <h2 class="m0">Your notes</h2>
-      <NotesBox on="video" target={{ id: video.id, examId: video.examId, courseId: video.courseId }} />
+      <NotesBox
+        id={video.id}
+        note={store.courseNotes.get(video.id)}
+        what="this video"
+        save={(patch) => void store.saveCourseNote('video', { id: video.id, examId: video.examId, courseId: video.courseId }, patch)}
+      />
     </section>
 
     <nav class="pn" aria-label="Other videos">

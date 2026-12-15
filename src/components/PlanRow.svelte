@@ -2,6 +2,7 @@
   // One planned study time on a day: when and what, a tick for done, a button that opens
   // Google Calendar with it filled in, and edit.
   import { deviceZone, formatDay, formatTime, googleCalendarUrl } from '../lib/calendar';
+  import { renderMarkdownInline } from '../lib/markdown';
   import { examColor, planEvent, repeatLabel } from '../lib/plans';
   import { store } from '../lib/store.svelte';
   import type { StudyPlan } from '../lib/types';
@@ -26,7 +27,7 @@
     <span class="time">{showDay ? `${formatDay(date)} · ` : ''}{formatTime(plan.start)}–{formatTime(plan.end)}</span>
     <span class="what">{plan.title.trim() || 'Study'}</span>
     {#if meta}<span class="meta">{meta}</span>{/if}
-    {#if plan.note?.trim()}<span class="note">{plan.note}</span>{/if}
+    {#if plan.note?.trim()}<span class="note md">{@html renderMarkdownInline(plan.note)}</span>{/if}
   </div>
   <div class="acts">
     <a class="btn small gbtn" href={google} target="_blank" rel="noopener noreferrer" title="Add to Google Calendar" aria-label="Add to Google Calendar">
@@ -96,10 +97,6 @@
     font-size: 0.8rem;
     color: var(--text-2);
     overflow-wrap: anywhere;
-  }
-
-  .note {
-    white-space: pre-line;
   }
 
   .acts {

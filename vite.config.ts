@@ -71,6 +71,17 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // The Markdown reader for notes gets a file of its own: it rarely changes, so app updates
+        // don't download it again.
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](markdown-it|mdurl|entities|uc\.micro|linkify-it|punycode\.js)[\\/]/.test(id)) return 'markdown';
+        },
+      },
+    },
+  },
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],

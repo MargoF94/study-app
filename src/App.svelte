@@ -12,6 +12,7 @@
   import DocViewer from './pages/DocViewer.svelte';
   import Exam from './pages/Exam.svelte';
   import ExamForm from './pages/ExamForm.svelte';
+  import ExamNotes from './pages/ExamNotes.svelte';
   import Exams from './pages/Exams.svelte';
   import Import from './pages/Import.svelte';
   import LinkForm from './pages/LinkForm.svelte';
@@ -80,6 +81,8 @@
   {#key seg[1]}<ExamForm examId={seg[1]} />{/key}
 {:else if seg[0] === 'exam' && seg[1] && seg[2] === 'questions'}
   {#key seg[1]}<QuestionList examId={seg[1]} />{/key}
+{:else if seg[0] === 'exam' && seg[1] && seg[2] === 'notes'}
+  {#key seg[1]}<ExamNotes examId={seg[1]} />{/key}
 {:else if seg[0] === 'exam' && seg[1] && seg[2] === 'links'}
   {#key seg[1]}<Links examId={seg[1]} />{/key}
 {:else if seg[0] === 'course' && seg[1] === 'new'}

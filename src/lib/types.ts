@@ -182,6 +182,17 @@ export interface CourseNote extends BaseRecord {
   width?: number;
 }
 
+/** Your notes on a whole exam: typed (Markdown) and handwritten. id = the exam's id. */
+export interface ExamNote extends BaseRecord {
+  examId: string;
+  text?: string;
+  strokes: Stroke[];
+  /** Height of the handwriting pad, in page units. */
+  height?: number;
+  /** Width of the handwriting pad, in page units. */
+  width?: number;
+}
+
 /** Width of a PDF page in page units: notes written on it are stored in these units. */
 export const PDF_PAGE_WIDTH = 800;
 
@@ -273,11 +284,12 @@ export interface Collections {
   courseThemes: CourseTheme[];
   videos: Video[];
   courseNotes: CourseNote[];
+  examNotes: ExamNote[];
 }
 
 export type CollectionName = keyof Collections;
 
-export const COLLECTION_NAMES: CollectionName[] = ['exams', 'sets', 'questions', 'notes', 'marks', 'ink', 'progress', 'sessions', 'settings', 'links', 'files', 'linkGroups', 'plans', 'pdfNotes', 'courses', 'courseThemes', 'videos', 'courseNotes'];
+export const COLLECTION_NAMES: CollectionName[] = ['exams', 'sets', 'questions', 'notes', 'marks', 'ink', 'progress', 'sessions', 'settings', 'links', 'files', 'linkGroups', 'plans', 'pdfNotes', 'courses', 'courseThemes', 'videos', 'courseNotes', 'examNotes'];
 
 /** Width of a question page in page units on phones (and before wide pages). Handwriting is stored in these units. */
 export const PAGE_WIDTH = 440;

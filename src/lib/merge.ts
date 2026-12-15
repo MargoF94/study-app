@@ -8,6 +8,7 @@
 //   exams/<exam>/calendar.json         study time you planned
 //   exams/<exam>/files.json            attached files (the files themselves: exams/<exam>/files/)
 //   exams/<exam>/courses.json          video courses, their themes and videos (and where you are with each)
+//   exams/<exam>/exam-notes.json       your notes on the whole exam
 //   exams/<exam>/ink/<question>.json   handwriting for one question
 //   exams/<exam>/pdf-notes/<file>.json your notes on one PDF's pages
 //   exams/<exam>/course-notes/<course>.json  your notes on one course and its videos
@@ -16,7 +17,7 @@
 import { APP_ID, COLLECTION_NAMES, SCHEMA, type BaseRecord, type CollectionName, type Collections } from './types';
 
 export const MAIN_PATH = 'study.json';
-const EXAM_FILE = /^exams\/[^/]+\/(questions|notes|progress|links|link-groups|calendar|files|courses)\.json$/;
+const EXAM_FILE = /^exams\/[^/]+\/(questions|notes|progress|links|link-groups|calendar|files|courses|exam-notes)\.json$/;
 const INK_FILE = /^exams\/[^/]+\/(ink|pdf-notes|course-notes)\/[^/]+\.json$/;
 
 export function isDataPath(path: string): boolean {
@@ -24,7 +25,7 @@ export function isDataPath(path: string): boolean {
 }
 
 export function emptyCollections(): Collections {
-  return { exams: [], sets: [], questions: [], notes: [], marks: [], ink: [], progress: [], sessions: [], settings: [], links: [], files: [], linkGroups: [], plans: [], pdfNotes: [], courses: [], courseThemes: [], videos: [], courseNotes: [] };
+  return { exams: [], sets: [], questions: [], notes: [], marks: [], ink: [], progress: [], sessions: [], settings: [], links: [], files: [], linkGroups: [], plans: [], pdfNotes: [], courses: [], courseThemes: [], videos: [], courseNotes: [], examNotes: [] };
 }
 
 const byId = (x: BaseRecord, y: BaseRecord) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
@@ -107,6 +108,7 @@ export function toFiles(c: Collections): Map<string, string> {
   for (const t of c.courseThemes) add(`${examDir(t.examId)}/courses.json`, 'courseThemes', t);
   for (const v of c.videos) add(`${examDir(v.examId)}/courses.json`, 'videos', v);
   for (const n of c.courseNotes) add(`${examDir(n.examId)}/course-notes/${safe(n.courseId)}.json`, 'courseNotes', n);
+  for (const n of c.examNotes) add(`${examDir(n.examId)}/exam-notes.json`, 'examNotes', n);
   for (const [path, g] of groups) {
     if (path.endsWith('/notes.json')) {
       g.notes ??= [];
