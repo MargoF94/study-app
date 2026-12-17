@@ -4,7 +4,7 @@
   // shared/saved. Swipe, the arrow buttons or the arrow keys go to the next file.
   import { tick, untrack } from 'svelte';
   import { attachments } from '../lib/attachments.svelte';
-  import { badgeOf, canOpen, formatBytes, isImage, isPdf, kindOf } from '../lib/files';
+  import { badgeOf, canOpen, formatBytes, isHtml, isImage, isPdf, kindOf } from '../lib/files';
   import { toasts } from '../lib/toast.svelte';
   import type { Attachment } from '../lib/types';
   import Icon from './Icon.svelte';
@@ -88,7 +88,8 @@
   }
 
   function download(f: File) {
-    const href = URL.createObjectURL(f);
+    // As plain bytes: a browser that opened it instead of saving it mustn't run a web page as the app.
+    const href = URL.createObjectURL(new Blob([f], { type: 'application/octet-stream' }));
     const a = document.createElement('a');
     a.href = href;
     a.download = f.name;
@@ -194,6 +195,8 @@
             <div class="row center">
               {#if isPdf(file)}
                 <a class="btn primary" href="#/doc/{file.id}"><Icon name="pen" size={18} /> Open with notes</a>
+              {:else if isHtml(file)}
+                <a class="btn primary" href="#/doc/{file.id}"><Icon name="book" size={18} /> Open</a>
               {/if}
               {#if url && canOpen(file) && !isImage(file.type)}
                 <a class="btn" class:primary={!isPdf(file)} href={url} target="_blank" rel="noopener noreferrer"><Icon name="external" size={18} /> Open</a>

@@ -1,8 +1,8 @@
 <script lang="ts">
-  // The exam's PDFs: add them (on iPad from Files, iCloud Drive or Google Drive), open one to
-  // read it and write on it.
+  // The exam's PDFs and HTML pages: add them (on iPad from Files, iCloud Drive or Google Drive).
+  // Open a PDF to read it and write on it; an HTML page (a study guide, a quiz…) to use it here.
   import { attachments } from '../lib/attachments.svelte';
-  import { formatBytes, isPdf, MAX_FILE_BYTES } from '../lib/files';
+  import { formatBytes, isHtml, isPdf, MAX_FILE_BYTES } from '../lib/files';
   import { store } from '../lib/store.svelte';
   import { toasts } from '../lib/toast.svelte';
   import { plural } from '../lib/util';
@@ -20,41 +20,45 @@
     const input = e.currentTarget as HTMLInputElement;
     const list = [...(input.files ?? [])];
     input.value = '';
-    const pdfs = list.filter((f) => isPdf({ type: f.type, name: f.name }));
-    if (pdfs.length < list.length) toasts.show('Only PDFs can be added here. Attach other files to a question.', 'error', 5000);
-    if (!pdfs.length) return;
+    const ok = list.filter((f) => isPdf({ type: f.type, name: f.name }) || isHtml({ type: f.type, name: f.name }));
+    if (ok.length < list.length) toasts.show('Only PDFs and HTML pages can be added here. Attach other files to a question.', 'error', 5000);
+    if (!ok.length) return;
+    const pages = ok.filter((f) => !isPdf({ type: f.type, name: f.name })).length;
     adding = true;
     try {
-      const { added, problems } = await attachments.add({ examId }, pdfs);
+      const { added, problems } = await attachments.add({ examId }, ok);
       for (const p of problems) toasts.show(p, 'error', 6000);
-      if (added) toasts.show(added === 1 ? 'PDF added.' : `${added} PDFs added.`);
+      if (added) toasts.show(added > 1 ? `${added} files added.` : pages ? 'Page added.' : 'PDF added.');
     } finally {
       adding = false;
     }
   }
 </script>
 
-<section class="card docs" aria-label="PDFs">
+<section class="card docs" aria-label="PDFs and HTML pages">
   <div class="head">
-    <h2 class="m0">PDFs</h2>
-    <label class="btn small add">
-      <Icon name="plus" size={17} /> Add PDF
-      <input class="visually-hidden" type="file" accept="application/pdf,.pdf" multiple onchange={picked} />
+    <h2 class="m0">PDFs and HTML pages</h2>
+    <label class="btn small add" title="Add a PDF or an HTML page">
+      <Icon name="plus" size={17} /> Add
+      <input class="visually-hidden" type="file" accept="application/pdf,.pdf,text/html,.html,.htm" multiple onchange={picked} aria-label="Add a PDF or an HTML page" />
     </label>
   </div>
   {#each docs as d (d.id)}
-    {@const noted = notedPages(d.id)}
+    {@const page = isHtml(d)}
+    {@const noted = page ? 0 : notedPages(d.id)}
     <a class="drow" href="#/doc/{d.id}">
-      <span class="badge" aria-hidden="true">PDF</span>
+      <span class="badge" class:page aria-hidden="true">{page ? 'HTML' : 'PDF'}</span>
       <span class="text">
-        <span class="name">{d.name}</span>
-        <span class="meta">{formatBytes(d.size)}{noted ? ` · your notes on ${plural(noted, 'page')}` : ''}</span>
+        <span class="name">{d.title || d.name}</span>
+        <span class="meta">{page ? 'HTML page · ' : ''}{formatBytes(d.size)}{noted ? ` · your notes on ${plural(noted, 'page')}` : ''}</span>
       </span>
       <Icon name="next" size={18} />
     </a>
   {:else}
     <p class="small muted pad m0">
-      {adding ? 'Adding…' : `Add PDFs, like the exam guide or your study notes (up to ${formatBytes(MAX_FILE_BYTES)} each), to read them here and write on them with Apple Pencil. On iPad, Add PDF can also pick from Google Drive (Browse → Google Drive).`}
+      {adding
+        ? 'Adding…'
+        : `Add PDFs, like the exam guide or your study notes, to read them here and write on them with Apple Pencil. Or add HTML pages, like a study guide or quiz made with Claude, to use them here. Up to ${formatBytes(MAX_FILE_BYTES)} each. On iPad, Add can also pick from Google Drive (Browse → Google Drive).`}
     </p>
   {/each}
 </section>
@@ -111,6 +115,10 @@
     font-weight: 800;
     color: #fff;
     background: #a8323a;
+  }
+
+  .badge.page {
+    background: #2f5fa8;
   }
 
   .text {

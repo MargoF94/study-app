@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { isHtml } from './lib/files';
   import { applyAppearance } from './lib/paint';
   import { router } from './lib/router.svelte';
   import { store } from './lib/store.svelte';
@@ -16,6 +17,7 @@
   import Exams from './pages/Exams.svelte';
   import Import from './pages/Import.svelte';
   import LinkForm from './pages/LinkForm.svelte';
+  import PageViewer from './pages/PageViewer.svelte';
   import PlanForm from './pages/PlanForm.svelte';
   import Links from './pages/Links.svelte';
   import QuestionForm from './pages/QuestionForm.svelte';
@@ -45,6 +47,12 @@
 
   const seg = $derived(router.route.segments);
 
+  /** An HTML page (shown by PageViewer); other documents are PDFs. */
+  const isPage = (id: string) => {
+    const f = store.filesById.get(id);
+    return !!f && isHtml(f);
+  };
+
   // Leaving the study screen ends writing, so pages elsewhere scroll normally.
   $effect(() => {
     if (seg[2] !== 'study' && seg[0] !== 'doc') ui.writing = false;
@@ -70,7 +78,9 @@
 {:else if seg[0] === 'calendar'}
   <Calendar />
 {:else if seg[0] === 'doc' && seg[1]}
-  {#key seg[1]}<DocViewer id={seg[1]} />{/key}
+  {#key seg[1]}
+    {#if isPage(seg[1])}<PageViewer id={seg[1]} />{:else}<DocViewer id={seg[1]} />{/if}
+  {/key}
 {:else if seg[0] === 'plan' && seg[1] === 'new'}
   {#key router.route.query.toString()}<PlanForm />{/key}
 {:else if seg[0] === 'plan' && seg[1] && seg[2] === 'edit'}

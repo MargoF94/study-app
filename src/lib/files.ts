@@ -21,6 +21,11 @@ export function isPdf(a: { type: string; name: string }): boolean {
   return a.type === 'application/pdf' || /\.pdf$/i.test(a.name);
 }
 
+/** A web page (.html): shown in the app in a frame of its own (see pages.ts), never opened directly. */
+export function isHtml(a: { type: string; name: string }): boolean {
+  return /^(text\/html|application\/xhtml\+xml)\b/i.test(a.type) || /\.x?html?$/i.test(a.name);
+}
+
 /**
  * Files the browser can show in a new tab without risk. Others (web pages, SVG, Office files…)
  * are only saved: a web page opened from here could read the app's data.
@@ -32,6 +37,7 @@ export function canOpen(a: { type: string; name: string }): boolean {
 const TYPES: Record<string, string> = {
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif',
   bmp: 'image/bmp', avif: 'image/avif', pdf: 'application/pdf', txt: 'text/plain', csv: 'text/csv', md: 'text/plain',
+  html: 'text/html', htm: 'text/html',
   doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
@@ -59,7 +65,7 @@ export function badgeOf(name: string, type: string): string {
 export function kindOf(name: string, type: string): 'pdf' | 'doc' | 'sheet' | 'slides' | 'image' | 'other' {
   const ext = extensionOf(name, type);
   if (ext === 'pdf') return 'pdf';
-  if (/^(docx?|rtf|pages|txt|md|odt)$/.test(ext)) return 'doc';
+  if (/^(docx?|rtf|pages|txt|md|odt|html?)$/.test(ext)) return 'doc';
   if (/^(xlsx?|csv|numbers|ods)$/.test(ext)) return 'sheet';
   if (/^(pptx?|key|odp)$/.test(ext)) return 'slides';
   if (isImage(type)) return 'image';

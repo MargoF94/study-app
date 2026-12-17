@@ -11,6 +11,7 @@
   import { isPdf } from '../lib/files';
   import { openPdf, type PDFDocumentProxy } from '../lib/pdf';
   import { router } from '../lib/router.svelte';
+  import { shareOrSave } from '../lib/share';
   import { store } from '../lib/store.svelte';
   import { toasts } from '../lib/toast.svelte';
   import { ui } from '../lib/ui.svelte';
@@ -95,17 +96,7 @@
   }
 
   function share() {
-    if (!pdf) return;
-    if (navigator.maxTouchPoints > 1 && navigator.canShare?.({ files: [pdf] })) {
-      navigator.share({ files: [pdf], title: pdf.name }).catch(() => {});
-      return;
-    }
-    const url = URL.createObjectURL(pdf);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = pdf.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    if (pdf) shareOrSave(pdf);
   }
 
   async function remove() {

@@ -115,6 +115,18 @@ export interface Attachment extends BaseRecord {
   width?: number;
   height?: number;
   order: number;
+  /** An HTML page's own title (its <title>), shown instead of the file name. */
+  title?: string;
+  /** What an HTML page saved, e.g. your answers on its quiz (see pages.ts). */
+  pageState?: PageState;
+}
+
+/** What an HTML page keeps between visits. */
+export interface PageState {
+  /** What the page gave window.claude.hot.snapshot (pages made with Claude keep their state with it). */
+  hot?: unknown;
+  /** What the page keeps in localStorage. */
+  local?: Record<string, string>;
 }
 
 /** A link to a web page, Google Doc or Sheet, PDF… on a question, or on the whole exam when questionId is empty. */

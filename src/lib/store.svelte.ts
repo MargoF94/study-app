@@ -4,7 +4,7 @@ import * as db from './db';
 import { questionOrder, type ImportRecords } from './import/plan';
 import { emptyCollections, mergeCollections } from './merge';
 import { COLLECTION_NAMES } from './types';
-import type { Attachment, BaseRecord, CollectionName, Collections, Course, CourseNote, CourseTheme, Exam, ExamNote, Ink, Link, LinkGroup, PdfNote, StudyPlan, Marks, Note, Progress, Question, QuestionSet, Session, Settings, Video, VideoStatus } from './types';
+import type { Attachment, BaseRecord, CollectionName, Collections, Course, CourseNote, CourseTheme, Exam, ExamNote, Ink, Link, LinkGroup, Marks, Note, PageState, PdfNote, Progress, Question, QuestionSet, Session, Settings, StudyPlan, Video, VideoStatus } from './types';
 import { collator, nowIso } from './util';
 
 type Listener = () => void;
@@ -333,6 +333,13 @@ class Store {
 
   async saveAttachments(list: Attachment[]): Promise<void> {
     await this.put('files', list);
+  }
+
+  /** What an HTML page saved (see pages.ts), kept on its file's record. */
+  async savePageState(fileId: string, pageState: PageState): Promise<void> {
+    const file = this.filesById.get(fileId);
+    if (!file || JSON.stringify(file.pageState ?? {}) === JSON.stringify(pageState)) return;
+    await this.put('files', [{ ...file, pageState }]);
   }
 
   /** Deletes files: the records sync as deletions (the next sync removes them from the repo). */

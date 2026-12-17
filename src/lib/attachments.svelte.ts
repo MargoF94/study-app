@@ -2,9 +2,10 @@
 // of your data; its bytes are kept on this device (IndexedDB) and in the data repo, and are
 // downloaded on other devices after a sync. Large images are shrunk before they are saved.
 import * as db from './db';
-import { asJpegName, extensionOf, fitWithin, isHeic, isImage, MAX_FILE_BYTES, MAX_IMAGE_SIDE, nameOf, SHRINK_OVER_BYTES, typeOf, formatBytes } from './files';
+import { asJpegName, extensionOf, fitWithin, isHeic, isHtml, isImage, MAX_FILE_BYTES, MAX_IMAGE_SIDE, nameOf, SHRINK_OVER_BYTES, typeOf, formatBytes } from './files';
 import { GitHubError, deleteFile, getBlobBytes, putBytes, type SyncConfig } from './github';
 import { attachmentPath } from './merge';
+import { decodeHtml, pageTitle } from './pages';
 import { store } from './store.svelte';
 import { toasts } from './toast.svelte';
 import type { Attachment, Question } from './types';
@@ -80,6 +81,7 @@ class Attachments {
         problems.push(`${name} is ${formatBytes(blob.size)}. Files can be up to ${formatBytes(MAX_FILE_BYTES)}.`);
         continue;
       }
+      const title = isHtml({ type, name }) ? pageTitle(decodeHtml(new Uint8Array(await blob.arrayBuffer()))) : '';
       const id = newId();
       await db.putBlob(id, blob);
       this.#show(id, blob, type);
@@ -96,6 +98,7 @@ class Attachments {
         width,
         height,
         order: order++,
+        ...(title ? { title } : {}),
       });
     }
     if (records.length) await store.saveAttachments(records);
@@ -124,7 +127,9 @@ class Attachments {
 
   #show(id: string, blob: Blob, type: string) {
     if (this.urls[id]) return;
-    // The record's type, not whatever the browser guessed when the file was picked.
+    // The record's type, not whatever the browser guessed when the file was picked. Never a web
+    // page's or a drawing's own type: opened, one could run scripts as the app (pages.ts shows them).
+    if (/^(text\/html|application\/xhtml\+xml|image\/svg\+xml)\b/i.test(type) || isHtml({ type: blob.type, name: '' })) type = 'application/octet-stream';
     const typed = blob.type === type ? blob : new Blob([blob], { type });
     this.urls = { ...this.urls, [id]: URL.createObjectURL(typed) };
     this.#order.push(id);
