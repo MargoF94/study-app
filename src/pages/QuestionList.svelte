@@ -3,6 +3,7 @@
   import TopBar from '../components/TopBar.svelte';
   import { router } from '../lib/router.svelte';
   import { store } from '../lib/store.svelte';
+  import { hasNotes } from '../lib/qnotes';
   import { matchesWhich, type Which } from '../lib/study';
   import type { Question } from '../lib/types';
   import { normalize, plural } from '../lib/util';
@@ -15,17 +16,10 @@
   let which = $state<Which | 'review' | 'notes'>('all');
   let limit = $state(100);
 
-  const hasNotes = (q: Question) =>
-    !!store.notes.get(q.id)?.text.trim() ||
-    !!store.marks.get(q.id)?.ranges.length ||
-    !!store.inkFor(q.id, 'page')?.strokes.length ||
-    !!store.inkFor(q.id, 'memo')?.strokes.length ||
-    store.attachmentsFor(q).length > 0;
-
   const list = $derived.by(() => {
     const s = normalize(search);
     return all.filter((q) => {
-      if (which === 'review' ? !q.needsReview : which === 'notes' ? !hasNotes(q) : !matchesWhich(store.progress.get(q.id), which)) return false;
+      if (which === 'review' ? !q.needsReview : which === 'notes' ? !hasNotes(store.notesOn(q)) : !matchesWhich(store.progress.get(q.id), which)) return false;
       if (!s) return true;
       return normalize([q.qid, q.text, q.topic, ...q.options, q.explanation, store.notes.get(q.id)?.text ?? ''].join(' ')).includes(s);
     });

@@ -3,6 +3,7 @@
 import * as db from './db';
 import { questionOrder, type ImportRecords } from './import/plan';
 import { emptyCollections, mergeCollections } from './merge';
+import { hasNotes, liveRanges, type QuestionNotes } from './qnotes';
 import { COLLECTION_NAMES } from './types';
 import type { Attachment, BaseRecord, CollectionName, Collections, Course, CourseNote, CourseTheme, Exam, ExamNote, Ink, Link, LinkGroup, Marks, Note, PageState, PdfNote, Progress, Question, QuestionSet, Session, Settings, StudyPlan, Video, VideoStatus } from './types';
 import { collator, nowIso } from './util';
@@ -227,6 +228,25 @@ class Store {
 
   inkFor(questionId: string, area: Ink['area']): Ink | undefined {
     return this.ink.get(`${questionId}.${area}`);
+  }
+
+  /** Your notes on one question: typed, handwritten, highlights and files. */
+  notesOn(q: Question): QuestionNotes {
+    const memo = this.inkFor(q.id, 'memo');
+    return {
+      text: this.notes.get(q.id)?.text ?? '',
+      memo: memo?.strokes.length ? memo : undefined,
+      written: !!this.inkFor(q.id, 'page')?.strokes.length,
+      ranges: liveRanges(q, this.marks.get(q.id)?.ranges ?? []),
+      files: this.attachmentsFor(q),
+    };
+  }
+
+  /** How many of an exam's questions have notes of any kind. */
+  notedCount(examId: string): number {
+    let n = 0;
+    for (const q of this.questionsOf(examId)) if (hasNotes(this.notesOn(q))) n++;
+    return n;
   }
 
   coursesOf(examId: string): Course[] {

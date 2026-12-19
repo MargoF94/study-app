@@ -1,7 +1,9 @@
 <script lang="ts">
-  // The exam page's Notes card: the start of your notes on the whole exam, and the way to them.
+  // The exam page's Notes card: the start of your notes on the whole exam, and the way to them
+  // and to your notes on single questions.
   import { renderMarkdown } from '../lib/markdown';
   import { store } from '../lib/store.svelte';
+  import { plural } from '../lib/util';
   import Icon from './Icon.svelte';
 
   let { examId }: { examId: string } = $props();
@@ -10,6 +12,7 @@
   const text = $derived(note?.text?.trim() ?? '');
   const hand = $derived((note?.strokes.length ?? 0) > 0);
   const html = $derived(text ? renderMarkdown(text) : '');
+  const noted = $derived(store.notedCount(examId));
 
   // Long notes fade out at the bottom of the card.
   let peek = $state<HTMLElement>();
@@ -43,7 +46,17 @@
     <a class="hand small" href="#/exam/{examId}/notes"><Icon name="pen" size={15} /> Handwritten notes</a>
   {/if}
   {#if !text && !hand}
-    <p class="small muted m0">Notes on the whole exam: key facts, weak spots, what to review. Type them (Markdown works) or write them by hand with Apple Pencil.</p>
+    <p class="small muted m0">
+      Notes on the whole exam: key facts, weak spots, what to review. Type them (Markdown works) or write them by hand with Apple Pencil.{#if !noted}
+        Your notes on single questions will show up here too.{/if}
+    </p>
+  {/if}
+  {#if noted}
+    <a class="qnotes" href="#/exam/{examId}/notes?tab=questions">
+      <Icon name="list" size={18} />
+      <span>Notes on {plural(noted, 'question')}</span>
+      <Icon name="next" size={18} />
+    </a>
   {/if}
 </section>
 
@@ -78,5 +91,30 @@
     align-items: center;
     gap: 5px;
     width: fit-content;
+  }
+
+  .qnotes {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 -1rem -1rem;
+    padding: 12px 1rem;
+    border-top: 1px solid var(--surface-2);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .qnotes span {
+    flex: 1;
+  }
+
+  .qnotes > :global(svg) {
+    color: var(--text-2);
+  }
+
+  .qnotes:hover {
+    background: var(--surface-2);
+    border-bottom-left-radius: var(--radius);
+    border-bottom-right-radius: var(--radius);
   }
 </style>

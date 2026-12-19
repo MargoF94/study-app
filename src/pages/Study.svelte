@@ -94,7 +94,7 @@
   async function finish() {
     saveNoteNow();
     if (session) await store.finishSession(session);
-    router.go(`/exam/${examId}`);
+    router.go(backHref.slice(1));
   }
 
   function saveNoteNow(q: Question | undefined = question) {
@@ -138,6 +138,10 @@
 
   const atEnd = $derived(index >= total - 1);
   const correctLabel = $derived(question ? question.correct.map((i) => i + 1).join(' and ') : '');
+
+  // Opened from the exam's list of question notes: back goes there, to the question you're on.
+  const fromNotes = $derived(router.route.query.get('from') === 'notes');
+  const backHref = $derived(fromNotes ? `#/exam/${examId}/notes?tab=questions${question ? `&at=${encodeURIComponent(question.id)}` : ''}` : `#/exam/${examId}`);
 </script>
 
 <svelte:window onkeydown={onkey} bind:innerWidth={viewportWidth} />
@@ -149,7 +153,7 @@
   <TopBar back="#/exam/{examId}" backLabel="Exam" title={exam.name} />
   <div class="page-body"><div class="card empty">Choose questions to study on the exam page. <a href="#/exam/{examId}">Go to the exam</a></div></div>
 {:else}
-  <TopBar back="#/exam/{examId}" backLabel="Exam" title="{index + 1} / {total}" sub="{setName ?? ''}{session.label ? ' · ' + session.label : ''}">
+  <TopBar back={backHref} backLabel={fromNotes ? 'Notes' : 'Exam'} title="{index + 1} / {total}" sub="{setName ?? ''}{session.label ? ' · ' + session.label : ''}">
     {#snippet actions()}
       <div class="seg" role="group" aria-label="View">
         <button type="button" aria-pressed={ui.mode === 'clean'} class:on={ui.mode === 'clean'} onclick={() => ui.setMode('clean')}>Clean</button>
